@@ -1,13 +1,25 @@
+from datetime import timedelta
+
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
+from django.utils import timezone
 
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
-from django.utils import timezone
 
+from .logic import (
+    add_points,
+    expire_pending_offers,
+    profile_level,
+    questions_asked_today,
+    refresh_question_status,
+    sort_offers,
+    vendor_buyers_this_month,
+    vendor_can_send_offer,
+)
 from .models import (
     Question,
     Answer,
@@ -18,6 +30,10 @@ from .models import (
     VendorRating,
     ChatMessage,
     Product,
+    PriceConfirmation,
+    PricePoint,
+    Report,
+    LANGUAGES,
 )
 
 
@@ -126,8 +142,7 @@ def login_user(request):
 
     token, created = Token.objects.get_or_create(user=user)
 
-    # Make sure the user's Baza profile exists
-    Profile.objects.get_or_create(
+    profile, _ = Profile.objects.get_or_create(
         user=user,
         defaults={"role": "Asker"}
     )
@@ -137,6 +152,11 @@ def login_user(request):
         "token": token.key,
         "username": user.username,
         "email": user.email,
+        "role": profile.role,
+        "helper_level": profile.helper_level,
+        "points": profile.points,
+        "is_moderator": _is_moderator(user),
+        "is_vendor": Vendor.objects.filter(user=user).exists(),
     })
 
 
@@ -167,15 +187,13 @@ def create_question(request):
     # -----------------------------
 
     if request.method == "GET":
-        Offer.objects.filter(
-            status=Offer.STATUS_PENDING,
-            expires_at__lte=timezone.now(),
-        ).update(status=Offer.STATUS_EXPIRED)
+        expire_pending_offers()
 
         question_queryset = Question.objects.all()
         search_text = request.query_params.get("search", "").strip()
         category_filter = request.query_params.get("category", "").strip()
         area_filter = request.query_params.get("area", "").strip()
+        similar_only = request.query_params.get("similar") == "1"
 
         if search_text:
             question_queryset = question_queryset.filter(
@@ -187,8 +205,14 @@ def create_question(request):
             )
         if area_filter:
             question_queryset = question_queryset.filter(area=area_filter)
+        if similar_only:
+            question_queryset = question_queryset.filter(
+                answers__isnull=False
+            ).distinct()
 
-        questions = list(question_queryset.order_by("-created_at"))
+        questions = list(question_queryset.order_by("-created_at")[:80])
+        for question in questions:
+            refresh_question_status(question)
 
         vendor = _verified_vendor_for_user(request.user)
 
@@ -211,18 +235,29 @@ def create_question(request):
                 and question.user_id == request.user.id
             )
             asker_offers = (
-                Offer.objects.filter(question=question)
-                .exclude(vendor__user_id=request.user.id)
-                .exclude(status=Offer.STATUS_IGNORED)
-                .select_related("vendor", "question")
+                sort_offers(
+                    list(
+                        Offer.objects.filter(question=question)
+                        .exclude(vendor__user_id=request.user.id)
+                        .exclude(status=Offer.STATUS_IGNORED)
+                        .select_related("vendor", "question")
+                    )
+                )
                 if is_asker
                 else []
             )
+            answer_count = question.answers.count()
             data.append({
                 "id": question.id,
                 "question": question.question,
                 "category": question.category,
                 "area": question.area,
+                "language": question.language,
+                "budget_rwf": question.budget_rwf,
+                "needed_by": question.needed_by,
+                "status": question.status,
+                "offers_allowed": question.offers_allowed,
+                "answer_count": answer_count,
                 "username": (
                     question.user.username
                     if question.user
@@ -232,6 +267,8 @@ def create_question(request):
                 "is_asker": bool(is_asker),
                 "can_offer_help": bool(
                     vendor
+                    and not vendor.is_suspended
+                    and question.offers_allowed
                     and question.user_id != request.user.id
                     and not existing_offer
                 ),
@@ -274,12 +311,22 @@ def create_question(request):
                 status=400
             )
 
+        if questions_asked_today(request.user) >= 5:
+            return Response(
+                {"error": "Free accounts can post up to 5 questions a day."},
+                status=400,
+            )
+
         category = request.data.get("category", "General")
         area = request.data.get("area", "Kigali-wide")
+        language = request.data.get("language", "English")
         valid_categories = {
-            value for value, _ in Question.CATEGORY_CHOICES
+            value for value, _ in Question._meta.get_field("category").choices
         }
-        valid_areas = {value for value, _ in Question.AREA_CHOICES}
+        valid_areas = {
+            value for value, _ in Question._meta.get_field("area").choices
+        }
+        valid_languages = {value for value, _ in LANGUAGES}
 
         if category not in valid_categories:
             return Response({"error": "Invalid question category."}, status=400)
@@ -287,11 +334,30 @@ def create_question(request):
         if area not in valid_areas:
             return Response({"error": "Invalid Kigali area."}, status=400)
 
+        if language not in valid_languages:
+            return Response({"error": "Choose English, French or Kinyarwanda."}, status=400)
+
+        budget_rwf = request.data.get("budget_rwf")
+        if budget_rwf in ("", None):
+            budget_rwf = None
+        else:
+            try:
+                budget_rwf = int(budget_rwf)
+            except (TypeError, ValueError):
+                return Response({"error": "Budget must be a number in RWF."}, status=400)
+
+        offers_allowed = request.data.get("offers_allowed", True)
+        if isinstance(offers_allowed, str):
+            offers_allowed = offers_allowed.lower() not in ("false", "0", "no")
+
         question = Question.objects.create(
             user=request.user,
             question=question_text,
             category=category,
             area=area,
+            language=language,
+            budget_rwf=budget_rwf,
+            offers_allowed=bool(offers_allowed),
         )
 
         return Response({
@@ -300,6 +366,10 @@ def create_question(request):
             "question": question.question,
             "category": question.category,
             "area": question.area,
+            "language": question.language,
+            "budget_rwf": question.budget_rwf,
+            "offers_allowed": question.offers_allowed,
+            "status": question.status,
             "username": request.user.username,
             "created_at": question.created_at,
         }, status=201)
@@ -311,6 +381,9 @@ def _serialize_offer(
     include_purchase_outcome=False,
 ):
     vendor_rating = VendorRating.objects.filter(offer=offer).first()
+    rating_summary = VendorRating.objects.filter(
+        offer__vendor=offer.vendor
+    ).aggregate(average=Avg("rating"), count=Count("id"))
     data = {
         "id": offer.id,
         "vendor_name": offer.vendor.business_name,
@@ -320,6 +393,19 @@ def _serialize_offer(
         "created_at": offer.created_at,
         "expires_at": offer.expires_at,
         "note": offer.note,
+        "price_rwf": offer.price_rwf,
+        "plan": offer.vendor.plan,
+        "featured": offer.vendor.plan == Vendor.PLAN_PRO,
+        "typical_reply_minutes": offer.vendor.typical_reply_minutes,
+        "verification_level": offer.vendor.verification_status,
+        "average_rating": (
+            round(rating_summary["average"], 1)
+            if rating_summary["average"] is not None
+            else None
+        ),
+        "rating_count": rating_summary["count"],
+        "follow_up_ready": offer.follow_up_ready(),
+        "safety_note": "See the item before you pay. Baza never holds buyers' money.",
         "product": (
             {
                 "id": offer.product.id,
@@ -334,6 +420,7 @@ def _serialize_offer(
             {
                 "rating": vendor_rating.rating,
                 "review": vendor_rating.review,
+                "final_price_rwf": vendor_rating.final_price_rwf,
                 "created_at": vendor_rating.created_at,
             }
             if vendor_rating
@@ -369,6 +456,16 @@ def create_vendor_offer(request, question_id):
             status=403,
         )
 
+    if not question.offers_allowed:
+        return Response(
+            {"error": "The asker switched this question to advice only."},
+            status=400,
+        )
+
+    allowed, limit_error = vendor_can_send_offer(vendor)
+    if not allowed:
+        return Response({"error": limit_error}, status=400)
+
     if Offer.objects.filter(vendor=vendor, question=question).exists():
         return Response(
             {"error": "You have already offered help on this question."},
@@ -377,6 +474,14 @@ def create_vendor_offer(request, question_id):
 
     product_id = request.data.get("product_id")
     note = request.data.get("note", "").strip()
+    price_rwf = request.data.get("price_rwf")
+    if price_rwf in ("", None):
+        price_rwf = None
+    else:
+        try:
+            price_rwf = int(price_rwf)
+        except (TypeError, ValueError):
+            return Response({"error": "Price must be a number in RWF."}, status=400)
     product = None
 
     if product_id:
@@ -393,6 +498,7 @@ def create_vendor_offer(request, question_id):
         question=question,
         product=product,
         note=note,
+        price_rwf=price_rwf,
     )
 
     return Response(_serialize_offer(offer), status=201)
@@ -428,15 +534,16 @@ def respond_to_vendor_offer(request, offer_id):
     action = request.data.get("action", "").lower()
     if action == "accept":
         offer.status = Offer.STATUS_ACCEPTED
+        offer.accepted_at = timezone.now()
+        offer.save(update_fields=["status", "accepted_at"])
     elif action == "ignore":
         offer.status = Offer.STATUS_IGNORED
+        offer.save(update_fields=["status"])
     else:
         return Response(
             {"error": "Action must be 'accept' or 'ignore'."},
             status=400,
         )
-
-    offer.save(update_fields=["status"])
     return Response(
         _serialize_offer(
             offer,
@@ -475,13 +582,15 @@ def report_offer_purchase(request, offer_id):
     }
     if outcome not in valid_outcomes:
         return Response(
-            {"error": "Choose Bought or Did not buy."},
+            {"error": "Choose Bought, Did not buy, or Still deciding."},
             status=400,
         )
 
     offer.purchase_outcome = outcome
     offer.purchase_reported_at = timezone.now()
     offer.save(update_fields=["purchase_outcome", "purchase_reported_at"])
+    if outcome == Offer.PURCHASE_BOUGHT:
+        refresh_question_status(offer.question)
 
     return Response(_serialize_offer(
         offer,
@@ -534,14 +643,31 @@ def rate_vendor_offer(request, offer_id):
     if not isinstance(review, str):
         return Response({"error": "Review must be text."}, status=400)
 
+    final_price = request.data.get("final_price_rwf")
+    if final_price in ("", None):
+        final_price = None
+    else:
+        try:
+            final_price = int(final_price)
+        except (TypeError, ValueError):
+            return Response({"error": "Final price must be a number in RWF."}, status=400)
+
     rating = VendorRating.objects.create(
         offer=offer,
         rating=rating_value,
         review=review.strip(),
+        final_price_rwf=final_price,
     )
+    if final_price:
+        PricePoint.objects.create(
+            item=offer.question.question[:200],
+            area=offer.question.area,
+            price_rwf=final_price,
+        )
     return Response({
         "rating": rating.rating,
         "review": rating.review,
+        "final_price_rwf": rating.final_price_rwf,
         "created_at": rating.created_at,
     }, status=201)
 
@@ -689,6 +815,11 @@ def question_answers(request, question_id):
             data.append({
                 "id": answer.id,
                 "answer": answer.answer,
+                "price_rwf": answer.price_rwf,
+                "place_seen": answer.place_seen,
+                "price_date": answer.price_date(),
+                "is_outdated": answer.is_outdated(),
+                "confirmations": answer.confirmations,
                 "username": (
                     answer.user.username
                     if answer.user
@@ -736,25 +867,41 @@ def question_answers(request, question_id):
                 status=400
             )
 
+        price_rwf = request.data.get("price_rwf")
+        if price_rwf in ("", None):
+            price_rwf = None
+        else:
+            try:
+                price_rwf = int(price_rwf)
+            except (TypeError, ValueError):
+                return Response({"error": "Price must be a number in RWF."}, status=400)
+
+        place_seen = request.data.get("place_seen", "").strip()
+        if price_rwf is not None and not place_seen:
+            return Response(
+                {"error": "A price answer must include where it was seen."},
+                status=400,
+            )
+
         answer = Answer.objects.create(
             question=question,
             user=request.user,
-            answer=answer_text
+            answer=answer_text,
+            price_rwf=price_rwf,
+            place_seen=place_seen,
+            last_confirmed_at=timezone.now() if price_rwf else None,
         )
 
-        # Give helper +2 points for answering
-        profile, created = Profile.objects.get_or_create(
-            user=request.user,
-            defaults={"role": "Helper"}
-        )
+        if price_rwf:
+            PricePoint.objects.create(
+                item=question.question[:200],
+                area=question.area,
+                price_rwf=price_rwf,
+                source_answer=answer,
+            )
 
-        profile.points += 2
-
-        # If the user was an Asker, they can still become a Helper
-        if profile.role == "Asker":
-            profile.role = "Helper"
-
-        profile.save()
+        add_points(request.user, 2)
+        refresh_question_status(question)
 
         can_offer_help = (
             question.user_id != request.user.id
@@ -815,23 +962,9 @@ def upvote_answer(request, answer_id):
         user=request.user
     )
 
-    # Increase answer upvotes
     answer.upvotes += 1
     answer.save()
-
-    # Give helper +5 points
-    if answer.user:
-        profile, created = Profile.objects.get_or_create(
-            user=answer.user,
-            defaults={"role": "Helper"}
-        )
-
-        profile.points += 5
-
-        if profile.role == "Asker":
-            profile.role = "Helper"
-
-        profile.save()
+    add_points(answer.user, 5)
 
     return Response({
         "message": "Answer upvoted successfully.",
@@ -881,24 +1014,10 @@ def mark_best_answer(request, answer_id):
         old_answer.is_best = False
         old_answer.save()
 
-    # Mark selected answer as Best
     answer.is_best = True
     answer.save()
-
-    # Give helper +15 points
-    if answer.user:
-
-        profile, created = Profile.objects.get_or_create(
-            user=answer.user,
-            defaults={"role": "Helper"}
-        )
-
-        profile.points += 15
-
-        if profile.role == "Asker":
-            profile.role = "Helper"
-
-        profile.save()
+    add_points(answer.user, 15)
+    refresh_question_status(question)
 
     return Response({
         "message": "Best Answer selected successfully.",
@@ -912,7 +1031,12 @@ def mark_best_answer(request, answer_id):
 # PUT = update profile
 # =========================================================
 
-def _serialize_vendor(vendor, include_reviews=False, include_products=True):
+def _serialize_vendor(
+    vendor,
+    include_reviews=False,
+    include_products=True,
+    include_phone=True,
+):
     is_verified = (
         vendor.verification_status == Vendor.STATUS_VERIFIED
     )
@@ -925,12 +1049,16 @@ def _serialize_vendor(vendor, include_reviews=False, include_products=True):
         "id": vendor.id,
         "business_name": vendor.business_name,
         "description": vendor.description,
-        "phone": vendor.phone,
         "location": vendor.location,
         "category": vendor.category,
         "services": vendor.services,
         "is_verified": is_verified,
         "status": vendor.verification_status,
+        "plan": vendor.plan,
+        "is_suspended": vendor.is_suspended,
+        "confirmed_reports": vendor.confirmed_reports,
+        "typical_reply_minutes": vendor.typical_reply_minutes,
+        "buyers_this_month": vendor_buyers_this_month(vendor),
         "vendor_badge": (
             "Verified Vendor" if is_verified else "Vendor"
         ),
@@ -941,6 +1069,8 @@ def _serialize_vendor(vendor, include_reviews=False, include_products=True):
         ),
         "rating_count": rating_summary["count"],
     }
+    if include_phone:
+        data["phone"] = vendor.phone
     if include_products:
         data["products"] = [
             {
@@ -1118,6 +1248,8 @@ def profile(request):
             "bio": profile.bio,
             "role": profile.role,
             "points": profile.points,
+            "helper_level": profile.helper_level,
+            "is_moderator": _is_moderator(user),
             "vendor": vendor_data,
             "vendor_badge": (
                 vendor_data["vendor_badge"] if vendor_data else None
@@ -1162,6 +1294,8 @@ def profile(request):
             "bio": profile.bio,
             "role": profile.role,
             "points": profile.points,
+            "helper_level": profile.helper_level,
+            "is_moderator": _is_moderator(user),
             "vendor": vendor_data,
             "vendor_badge": (
                 vendor_data["vendor_badge"] if vendor_data else None
@@ -1197,7 +1331,7 @@ def public_vendor_list(request):
     ).order_by("business_name")
 
     return Response([
-        _serialize_vendor(vendor) for vendor in vendors
+        _serialize_vendor(vendor, include_phone=False) for vendor in vendors
     ])
 
 
@@ -1212,7 +1346,7 @@ def public_vendor_detail(request, vendor_id):
     except Vendor.DoesNotExist:
         return Response({"error": "Vendor not found."}, status=404)
 
-    return Response(_serialize_vendor(vendor, include_reviews=True))
+    return Response(_serialize_vendor(vendor, include_reviews=True, include_phone=False))
 
 
 @api_view(["GET"])
@@ -1274,6 +1408,13 @@ def moderator_vendor_detail(request, vendor_id):
             )
 
         vendor.verification_status = requested_status
+        requested_plan = request.data.get("plan")
+        if requested_plan:
+            valid_plans = {value for value, _ in Vendor.PLAN_CHOICES}
+            if requested_plan not in valid_plans:
+                return Response({"error": "Invalid vendor plan."}, status=400)
+            vendor.plan = requested_plan
+            vendor.plan_activated_at = timezone.now()
         vendor.save()
 
         return Response(_serialize_vendor(vendor))
@@ -1575,7 +1716,7 @@ def verify_vendor(request, vendor_id):
             "error": "Vendor not found."
         }, status=404)
 
-    vendor.is_verified = True
+    vendor.verification_status = Vendor.STATUS_VERIFIED
     vendor.save()
 
     return Response({
@@ -1583,4 +1724,191 @@ def verify_vendor(request, vendor_id):
         "vendor_id": vendor.id,
         "business_name": vendor.business_name,
         "is_verified": vendor.is_verified,
-    })    
+    })
+
+
+@api_view(["PATCH"])
+@permission_classes([IsAuthenticated])
+def update_question_settings(request, question_id):
+    try:
+        question = Question.objects.get(id=question_id)
+    except Question.DoesNotExist:
+        return Response({"error": "Question not found."}, status=404)
+
+    if question.user_id != request.user.id:
+        return Response(
+            {"error": "Only the asker can change this question."},
+            status=403,
+        )
+
+    if "offers_allowed" in request.data:
+        question.offers_allowed = bool(request.data.get("offers_allowed"))
+        question.save(update_fields=["offers_allowed"])
+
+    return Response({
+        "id": question.id,
+        "offers_allowed": question.offers_allowed,
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def confirm_price_answer(request, answer_id):
+    try:
+        answer = Answer.objects.get(id=answer_id)
+    except Answer.DoesNotExist:
+        return Response({"error": "Answer not found."}, status=404)
+
+    if not answer.price_rwf:
+        return Response({"error": "This answer has no price to confirm."}, status=400)
+
+    level, _points = profile_level(request.user)
+    if level == "New":
+        return Response(
+            {"error": "Trusted helpers can confirm that a price is still correct."},
+            status=403,
+        )
+
+    if PriceConfirmation.objects.filter(answer=answer, user=request.user).exists():
+        return Response({"error": "You already confirmed this price."}, status=400)
+
+    PriceConfirmation.objects.create(answer=answer, user=request.user)
+    answer.last_confirmed_at = timezone.now()
+    answer.confirmations += 1
+    answer.save(update_fields=["last_confirmed_at", "confirmations"])
+    add_points(request.user, 3, promote_helper=False)
+    if answer.price_points.exists():
+        answer.price_points.update(last_confirmed_at=timezone.now())
+
+    return Response({
+        "id": answer.id,
+        "is_outdated": False,
+        "confirmations": answer.confirmations,
+        "price_date": answer.price_date(),
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def report_offer(request, offer_id):
+    try:
+        offer = Offer.objects.select_related("vendor", "question").get(id=offer_id)
+    except Offer.DoesNotExist:
+        return Response({"error": "Offer not found."}, status=404)
+
+    if offer.question.user_id != request.user.id:
+        return Response(
+            {"error": "Only the asker can report this offer."},
+            status=403,
+        )
+
+    reason = request.data.get("reason", "spam").strip() or "spam"
+    details = request.data.get("details", "").strip()
+    report, created = Report.objects.get_or_create(
+        offer=offer,
+        reporter=request.user,
+        defaults={"reason": reason, "details": details},
+    )
+    if not created:
+        return Response({"error": "You already reported this offer."}, status=400)
+
+    return Response({
+        "id": report.id,
+        "reason": report.reason,
+        "status": report.status,
+        "message": "Report sent to a moderator.",
+    }, status=201)
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def follow_ups(request):
+    cutoff = timezone.now() - timedelta(days=3)
+    offers = Offer.objects.filter(
+        question__user=request.user,
+        status=Offer.STATUS_ACCEPTED,
+        purchase_outcome="",
+    ).filter(
+        Q(accepted_at__lte=cutoff) | Q(accepted_at__isnull=True, created_at__lte=cutoff)
+    ).select_related("vendor", "question")
+    return Response([
+        _serialize_offer(offer, include_vendor_phone=True, include_purchase_outcome=True)
+        for offer in offers
+    ])
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def price_library(request):
+    points = PricePoint.objects.all().order_by("-last_confirmed_at")[:80]
+    return Response([
+        {
+            "id": point.id,
+            "item": point.item,
+            "area": point.area,
+            "price_rwf": point.price_rwf,
+            "last_confirmed_at": point.last_confirmed_at,
+            "outdated": point.last_confirmed_at < timezone.now() - timedelta(days=30),
+        }
+        for point in points
+    ])
+
+
+@api_view(["GET", "PATCH"])
+@permission_classes([IsAuthenticated])
+def moderator_reports(request, report_id=None):
+    if not _is_moderator(request.user):
+        return Response({"error": "Only moderators can review reports."}, status=403)
+
+    if request.method == "GET":
+        reports = Report.objects.select_related(
+            "offer__vendor", "offer__question", "reporter"
+        ).order_by("-created_at")
+        return Response([
+            {
+                "id": report.id,
+                "reason": report.reason,
+                "details": report.details,
+                "status": report.status,
+                "vendor_name": report.offer.vendor.business_name,
+                "question": report.offer.question.question,
+                "reporter": report.reporter.username,
+                "created_at": report.created_at,
+            }
+            for report in reports
+        ])
+
+    try:
+        report = Report.objects.select_related("offer__vendor").get(id=report_id)
+    except Report.DoesNotExist:
+        return Response({"error": "Report not found."}, status=404)
+
+    status = request.data.get("status")
+    if status not in (Report.STATUS_CONFIRMED, Report.STATUS_DISMISSED):
+        return Response({"error": "Status must be confirmed or dismissed."}, status=400)
+
+    report.status = status
+    report.save(update_fields=["status"])
+    vendor = report.offer.vendor
+    if status == Report.STATUS_CONFIRMED:
+        vendor.confirmed_reports += 1
+        if vendor.confirmed_reports >= 3:
+            vendor.is_suspended = True
+        vendor.save()
+        report.offer.status = Offer.STATUS_REPORTED
+        report.offer.save(update_fields=["status"])
+
+    return Response({"id": report.id, "status": report.status})
+
+
+@api_view(["DELETE"])
+@permission_classes([IsAuthenticated])
+def moderator_remove_question(request, question_id):
+    if not _is_moderator(request.user):
+        return Response({"error": "Only moderators can remove questions."}, status=403)
+    try:
+        question = Question.objects.get(id=question_id)
+    except Question.DoesNotExist:
+        return Response({"error": "Question not found."}, status=404)
+    question.delete()
+    return Response({"message": "Question removed."})

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Offer, Profile, Vendor
+from .models import Answer, Offer, PricePoint, Profile, Question, Report, Vendor
 
 
 @admin.register(Profile)
@@ -15,10 +15,12 @@ class VendorAdmin(admin.ModelAdmin):
 		"business_name",
 		"user",
 		"category",
+		"plan",
 		"verification_status",
 		"is_verified",
+		"is_suspended",
 	)
-	list_filter = ("category", "verification_status")
+	list_filter = ("category", "verification_status", "plan")
 	readonly_fields = ("is_verified",)
 	search_fields = ("business_name", "user__username")
 
@@ -29,3 +31,25 @@ class OfferAdmin(admin.ModelAdmin):
 	list_filter = ("status",)
 	search_fields = ("vendor__business_name", "question__question")
 	readonly_fields = ("created_at", "expires_at")
+
+
+@admin.register(Question)
+class QuestionAdmin(admin.ModelAdmin):
+	list_display = ("question", "category", "area", "status", "created_at")
+	list_filter = ("category", "area", "status")
+
+
+@admin.register(Answer)
+class AnswerAdmin(admin.ModelAdmin):
+	list_display = ("answer", "question", "price_rwf", "is_best", "created_at")
+
+
+@admin.register(Report)
+class ReportAdmin(admin.ModelAdmin):
+	list_display = ("offer", "reason", "status", "created_at")
+	list_filter = ("status", "reason")
+
+
+@admin.register(PricePoint)
+class PricePointAdmin(admin.ModelAdmin):
+	list_display = ("item", "area", "price_rwf", "last_confirmed_at")

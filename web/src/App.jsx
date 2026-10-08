@@ -8,39 +8,16 @@ import VendorProfile from "./VendorProfile";
 import ModeratorVendorVerification from "./ModeratorVendorVerification";
 import PublicVendors from "./PublicVendors";
 import ChatDrawer from "./ChatDrawer";
-
-const QUESTION_CATEGORIES = [
-  "General",
-  "Electronics",
-  "Furniture",
-  "Clothing",
-  "Food",
-  "Transport",
-  "Housing",
-  "Services",
-  "Other",
-];
-
-const KIGALI_AREAS = [
-  "Kigali-wide",
-  "Remera",
-  "Kimironko",
-  "Kacyiru",
-  "Kimihurura",
-  "Nyarutarama",
-  "Kibagabaga",
-  "Gacuriro",
-  "Gisozi",
-  "Kinyinya",
-  "Nyabugogo",
-  "Nyamirambo",
-  "Kiyovu",
-  "Muhima",
-  "Gikondo",
-  "Kicukiro",
-  "Kanombe",
-  "Other",
-];
+import PriceLibrary from "./PriceLibrary";
+import {
+  API_BASE,
+  ASK_CATEGORIES,
+  QUESTION_CATEGORIES,
+  KIGALI_AREAS,
+  LANGUAGES,
+  authHeaders,
+  whatsappLink,
+} from "./config";
 
 
 function App() {
@@ -65,6 +42,10 @@ function App() {
 
   if (path === "/moderator") {
     return <ModeratorVendorVerification />;
+  }
+
+  if (path === "/prices") {
+    return <PriceLibrary />;
   }
 
   if (path === "/my-questions") {
@@ -127,7 +108,7 @@ function HomePage({ myQuestionsOnly = false }) {
       const queryString = params.toString();
 
       const res = await fetch(
-        `http://127.0.0.1:8000/api/questions/${queryString ? `?${queryString}` : ""}`,
+        `${API_BASE}/questions/${queryString ? `?${queryString}` : ""}`,
         {
           headers: token
             ? { Authorization: `Token ${token}` }
@@ -198,7 +179,7 @@ function HomePage({ myQuestionsOnly = false }) {
     try {
 
       const res = await fetch(
-        "http://127.0.0.1:8000/api/questions/",
+        `${API_BASE}/questions/`,
         {
           method: "POST",
 
@@ -613,7 +594,7 @@ function QuestionCard({ question }) {
     }
     setShowOfferForm(true);
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/vendor/products/", {
+      const res = await fetch(`${API_BASE}/vendor/products/`, {
         headers: { Authorization: `Token ${token}` },
       });
       if (res.ok) {
@@ -637,7 +618,7 @@ function QuestionCard({ question }) {
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/api/questions/${question.id}/offers/`,
+        `${API_BASE}/questions/${question.id}/offers/`,
         {
           method: "POST",
           headers: {
@@ -678,7 +659,7 @@ function QuestionCard({ question }) {
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/api/offers/${offerId}/respond/`,
+        `${API_BASE}/offers/${offerId}/respond/`,
         {
           method: "PATCH",
           headers: {
@@ -731,7 +712,7 @@ function QuestionCard({ question }) {
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/api/offers/${offerId}/rating/`,
+        `${API_BASE}/offers/${offerId}/rating/`,
         {
           method: "POST",
           headers: {
@@ -771,7 +752,7 @@ function QuestionCard({ question }) {
     try {
 
       const res = await fetch(
-        `http://127.0.0.1:8000/api/questions/${question.id}/answers/`,
+        `${API_BASE}/questions/${question.id}/answers/`,
         {
           headers: token
             ? {
@@ -840,7 +821,7 @@ function QuestionCard({ question }) {
     try {
 
       const res = await fetch(
-        `http://127.0.0.1:8000/api/questions/${question.id}/answers/`,
+        `${API_BASE}/questions/${question.id}/answers/`,
         {
           method: "POST",
 
@@ -903,7 +884,7 @@ function QuestionCard({ question }) {
     try {
 
       const res = await fetch(
-        `http://127.0.0.1:8000/api/answers/${answerId}/upvote/`,
+        `${API_BASE}/answers/${answerId}/upvote/`,
         {
           method: "POST",
 
@@ -966,7 +947,7 @@ function QuestionCard({ question }) {
     try {
 
       const res = await fetch(
-        `http://127.0.0.1:8000/api/answers/${answerId}/best/`,
+        `${API_BASE}/answers/${answerId}/best/`,
         {
           method: "POST",
 
