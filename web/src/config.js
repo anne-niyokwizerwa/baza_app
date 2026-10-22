@@ -22,23 +22,43 @@ export const QUESTION_CATEGORIES = [
 
 export const KIGALI_AREAS = [
   "Kigali-wide",
-  "Remera",
   "Kimironko",
+  "Remera",
+  "Town",
   "Kacyiru",
+  "Nyamirambo",
+  "Kicukiro",
+  "Gisozi",
   "Kimihurura",
   "Nyarutarama",
   "Kibagabaga",
   "Gacuriro",
-  "Gisozi",
   "Kinyinya",
   "Nyabugogo",
-  "Nyamirambo",
   "Kiyovu",
   "Muhima",
   "Gikondo",
-  "Kicukiro",
   "Kanombe",
   "Other",
+];
+
+export const HOME_CATEGORIES = [
+  "Prices",
+  "Where to buy",
+  "Transport",
+  "Housing",
+  "Services",
+  "How to…",
+];
+
+export const HOME_AREAS = [
+  "Kimironko",
+  "Remera",
+  "Town",
+  "Kacyiru",
+  "Nyamirambo",
+  "Kicukiro",
+  "Gisozi",
 ];
 
 export const LANGUAGES = ["English", "French", "Kinyarwanda"];

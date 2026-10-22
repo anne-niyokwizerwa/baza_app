@@ -138,6 +138,23 @@ function ModeratorVendorVerification() {
           </div>
         </div>
 
+        {/* ── LINK TO PAYMENTS PAGE ── */}
+        <a
+          href="/moderator/payments"
+          style={{
+            display: "inline-block",
+            background: "#1a6a3a",
+            color: "#fff",
+            padding: "10px 20px",
+            borderRadius: 50,
+            textDecoration: "none",
+            fontWeight: 700,
+            marginBottom: 20,
+          }}
+        >
+          💰 Review payments
+        </a>
+
         {message && (
           <p
             className={

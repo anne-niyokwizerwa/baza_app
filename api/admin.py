@@ -1,5 +1,7 @@
 from django.contrib import admin
 from .models import Answer, Offer, PricePoint, Profile, Question, Report, Vendor
+from .models import Payment, VendorSubscription
+
 
 
 @admin.register(Profile)
@@ -53,3 +55,21 @@ class ReportAdmin(admin.ModelAdmin):
 @admin.register(PricePoint)
 class PricePointAdmin(admin.ModelAdmin):
 	list_display = ("item", "area", "price_rwf", "last_confirmed_at")
+
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    list_display = (
+        "vendor", "plan", "amount_rwf", "transaction_id",
+        "status", "submitted_at", "reviewed_by",
+    )
+    list_filter = ("status", "plan")
+    search_fields = (
+        "vendor__business_name", "transaction_id", "phone_number",
+    )
+    readonly_fields = ("submitted_at", "reviewed_at")
+
+
+@admin.register(VendorSubscription)
+class VendorSubscriptionAdmin(admin.ModelAdmin):
+    list_display = ("vendor", "plan", "started_at", "expires_at")
+    list_filter = ("plan",)

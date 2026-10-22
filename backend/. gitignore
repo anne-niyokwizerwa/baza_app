@@ -1,0 +1,14 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Database
+db.sqlite3
+
+# Secrets (DO NOT PUSH THIS TO GITHUB!)
+firebase-service-account.json
+
+# React
+web/node_modules/
+web/dist/

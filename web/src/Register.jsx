@@ -1,71 +1,69 @@
-
 import { useState } from "react";
 
 function Register() {
+  // 1. Read the plan from the URL
+  const queryParams = new URLSearchParams(window.location.search);
+  const selectedPlan = queryParams.get("plan") || "basic";
+  const intent = queryParams.get("intent") || "";
+
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleRegister = async (event) => {
-    event.preventDefault();
-
+  const handleRegister = async (e) => {
+    e.preventDefault();
     setMessage("");
     setSuccess(false);
 
-    if (!username.trim()) {
-      setMessage("Please enter a username.");
-      return;
-    }
+    if (!username.trim()) return setMessage("Please enter a username.");
+    if (!email.trim()) return setMessage("Please enter your email.");
+    if (!password) return setMessage("Please enter a password.");
 
-    if (!email.trim()) {
-      setMessage("Please enter your email.");
-      return;
-    }
-
-    if (!password) {
-      setMessage("Please enter a password.");
-      return;
-    }
+    setLoading(true);
 
     try {
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/register/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            username: username,
-            email: email,
-            password: password,
-          }),
-        }
-      );
+      const res = await fetch("http://127.0.0.1:8000/api/register/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username,
+          email,
+          password,
+          plan: selectedPlan,
+          intent: intent,
+        }),
+      });
 
-      const data = await response.json();
+      const data = await res.json();
 
-      if (response.ok) {
+      if (res.ok) {
         setSuccess(true);
-        setMessage(
-          "Account created successfully."
-        );
+        setMessage("Account created successfully. Redirecting...");
 
-        setUsername("");
-        setEmail("");
-        setPassword("");
+        // Save the token (the backend needs to return it on register)
+        if (data.token) {
+          localStorage.setItem("baza_token", data.token);
+          localStorage.setItem("baza_username", data.username);
+        }
+
+        // Redirect based on intent
+        setTimeout(() => {
+          if (intent === "vendor") {
+            window.location.href = `/vendor-profile?plan=${selectedPlan}`;
+          } else {
+            window.location.href = "/";
+          }
+        }, 1000);
       } else {
-        setMessage(
-          data.error || "Registration failed."
-        );
+        setMessage(data.error || data.detail || "Registration failed.");
       }
-    } catch (error) {
-      setMessage(
-        "Could not connect to the Baza server."
-      );
+    } catch {
+      setMessage("Could not connect to the Baza server.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -74,58 +72,48 @@ function Register() {
       <div className="auth-card">
         <h1 className="auth-title">Create your Baza account</h1>
 
-        <p>Join the Baza community.</p>
+        <p>
+          Join the Baza community.
+          {intent === "vendor" && (
+            <>
+              {" "}Selected Plan: <strong>{selectedPlan.toUpperCase()}</strong> (First month free)
+            </>
+          )}
+        </p>
 
         <form onSubmit={handleRegister}>
           <input
             type="text"
             placeholder="Username"
             value={username}
-            onChange={(event) =>
-              setUsername(event.target.value)
-            }
+            onChange={(e) => setUsername(e.target.value)}
           />
-
           <input
             type="email"
             placeholder="Email"
             value={email}
-            onChange={(event) =>
-              setEmail(event.target.value)
-            }
+            onChange={(e) => setEmail(e.target.value)}
           />
-
           <input
             type="password"
             placeholder="Password"
             value={password}
-            onChange={(event) =>
-              setPassword(event.target.value)
-            }
+            onChange={(e) => setPassword(e.target.value)}
           />
-
-          <button type="submit">
-            Create Account
+          <button type="submit" disabled={loading}>
+            {loading ? "Creating..." : "Create Account"}
           </button>
         </form>
 
         {message && (
-          <p
-            className={
-              success
-                ? "auth-message success"
-                : "auth-message"
-            }
-          >
+          <p className={success ? "auth-message success" : "auth-message"}>
             {message}
           </p>
         )}
 
         <p className="auth-link">
-          Already have an account?{" "}
-          <a href="/login">Login</a>
+          Already have an account? <a href="/login">Login</a>
         </p>
-
         <p className="auth-link">
           <a href="/">← Back to Baza</a>
         </p>
@@ -135,4 +123,3 @@ function Register() {
 }
 
 export default Register;
-

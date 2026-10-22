@@ -1,0 +1,209 @@
+import { useEffect, useState, useRef } from "react";
+import { API_BASE } from "./config";
+
+export default function Navbar() {
+  const [profile, setProfile] = useState(null);
+  const [userPoints, setUserPoints] = useState(12);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  const token = localStorage.getItem("baza_token");
+  const storedUsername = localStorage.getItem("baza_username");
+
+  useEffect(() => {
+    if (token) {
+      fetch(`${API_BASE}/profile/`, {
+        headers: { Authorization: `Token ${token}` },
+      })
+        .then((res) => {
+          if (!res.ok) throw new Error("Failed to fetch profile");
+          return res.json();
+        })
+        .then((data) => {
+          if (data) {
+            setProfile(data);
+            if (data.points != null) {
+              setUserPoints(data.points);
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  }, [token]);
+
+  // Click-outside listener for profile dropdown
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setProfileDropdownOpen(false);
+      }
+    };
+
+    if (profileDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [profileDropdownOpen]);
+
+  const username = profile?.username || storedUsername || "";
+  const points = profile?.points ?? userPoints;
+  const isVendor = Boolean(profile?.vendor || profile?.role === "Vendor");
+  const isModerator = Boolean(profile?.is_moderator);
+
+  const logout = () => {
+    localStorage.removeItem("baza_token");
+    localStorage.removeItem("baza_username");
+    window.location.href = "/";
+  };
+
+  const handleQuestionsClick = (e) => {
+    e.preventDefault();
+    if (window.location.pathname === "/" || window.location.pathname === "/my-questions") {
+      const el = document.getElementById("questions-section");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+    }
+    window.location.href = "/#questions-section";
+  };
+
+  const handleAskClick = () => {
+    if (window.location.pathname === "/" || window.location.pathname === "/my-questions") {
+      window.dispatchEvent(new CustomEvent("baza:open-ask-modal"));
+      const el = document.getElementById("questions-section");
+      if (el) el.scrollIntoView({ behavior: "smooth" });
+    } else {
+      window.location.href = "/?ask=true";
+    }
+  };
+
+  return (
+    <nav className="navbar">
+      {/* LEFT SIDE: Always show Logo, Questions, Prices, Vendors, For vendors */}
+      <div className="nav-left">
+        <div className="nav-brand">
+          <a href="/" className="logo">
+            Baza
+          </a>
+        </div>
+
+        <div className="nav-main-links">
+          <a
+            href="/#questions-section"
+            className="nav-link"
+            onClick={handleQuestionsClick}
+          >
+            Questions
+          </a>
+
+          <a href="/prices" className="nav-link">
+            Prices
+          </a>
+
+          <a href="/vendors" className="nav-link">
+            Vendors
+          </a>
+
+          <a href="/for-vendors" className="nav-link">
+            For vendors
+          </a>
+        </div>
+      </div>
+
+      {/* RIGHT SIDE: [Profile Dropdown ▾] | Ask (or Login if logged out) */}
+      <div className="nav-links">
+        {token ? (
+          <>
+            <div className="nav-profile-dropdown" ref={dropdownRef}>
+              <button
+                type="button"
+                className="nav-profile-trigger"
+                onClick={() => setProfileDropdownOpen((prev) => !prev)}
+                aria-expanded={profileDropdownOpen}
+                aria-haspopup="true"
+              >
+                <span className="nav-profile-avatar">
+                  {(username ? username.charAt(0) : "U").toUpperCase()}
+                </span>
+                <span className="nav-profile-name">{username || "Account"}</span>
+                <span
+                  className={`nav-profile-caret ${
+                    profileDropdownOpen ? "open" : ""
+                  }`}
+                >
+                  ▾
+                </span>
+              </button>
+
+              {profileDropdownOpen && (
+                <div className="nav-dropdown-menu">
+                  <div className="nav-dropdown-header">
+                    <span className="nav-dropdown-user-label">Signed in as</span>
+                    <strong className="nav-dropdown-username">
+                      {username || "User"}
+                    </strong>
+                    <span className="nav-dropdown-points" style={{ fontSize: 12, color: "var(--brand-green)", fontWeight: 600, marginTop: 2 }}>
+                      {points} community pts
+                    </span>
+                  </div>
+                  <div className="nav-dropdown-divider" />
+
+                  <a href="/profile" className="nav-dropdown-item">
+                    My Profile
+                  </a>
+
+                  <a href="/my-answers" className="nav-dropdown-item">
+                    My Answers
+                  </a>
+
+                  {isVendor && (
+                    <a href="/vendor-dashboard" className="nav-dropdown-item">
+                      Dashboard
+                    </a>
+                  )}
+
+                  {isModerator && (
+                    <a
+                      href="/moderator"
+                      className="nav-dropdown-item nav-dropdown-moderator"
+                      style={{ color: "#d97706", fontWeight: 600 }}
+                    >
+                      Moderator Panel
+                    </a>
+                  )}
+
+                  <div className="nav-dropdown-divider" />
+                  <button
+                    type="button"
+                    className="nav-dropdown-item nav-dropdown-logout"
+                    onClick={() => {
+                      setProfileDropdownOpen(false);
+                      logout();
+                    }}
+                  >
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="nav-ask-btn"
+              onClick={handleAskClick}
+            >
+              Ask
+            </button>
+          </>
+        ) : (
+          <a href="/login" className="nav-login-btn">
+            Login
+          </a>
+        )}
+      </div>
+    </nav>
+  );
+}

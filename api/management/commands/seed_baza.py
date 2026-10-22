@@ -10,9 +10,88 @@ from api.models import Answer, Offer, PricePoint, Profile, Question, Vendor
 
 SEED = [
     {
+        "question": "How much is a gas refill in Remera these days?",
+        "category": "Prices",
+        "area": "Kimironko",
+        "hours_ago": 5,
+        "offers_allowed": True,
+        "status": "Open",
+    },
+    {
+        "question": "1-bedroom furnished apartment in Kacyiru — what's normal rent?",
+        "category": "Housing",
+        "area": "Kacyiru",
+        "hours_ago": 10,
+        "offers_allowed": True,
+        "status": "Open",
+    },
+    {
+        "question": "Where can I buy an iPhone 15, 128GB at a fair price?",
+        "category": "Where to buy",
+        "area": "Remera",
+        "days_ago": 1,
+        "offers_allowed": True,
+        "status": "Answered",
+        "custom_answers": [
+            {
+                "answer": "Check Remera commercial centre, specifically behind the main bus park. Several legit shops sell 128GB around 950,000–1,050,000 RWF with 1 year warranty.",
+                "price_rwf": 980000,
+                "place_seen": "Remera commercial centre",
+            },
+            {
+                "answer": "Simba Supermarket electronics section in town or MTN service center has official sealed units with AppleCare.",
+                "price_rwf": 1050000,
+                "place_seen": "Simba Supermarket town",
+            },
+            {
+                "answer": "Can also check shops in town near Downtown plaza. Make sure you check the battery health and IMEI before leaving.",
+                "price_rwf": 960000,
+                "place_seen": "Downtown Plaza, Kigali",
+            },
+            {
+                "answer": "We have brand new sealed iPhone 15 units with receipt and testing on spot at Remera Phone Hub!",
+                "price_rwf": 970000,
+                "place_seen": "Remera Phone Hub",
+            },
+        ],
+    },
+    {
+        "question": "Fair moto price from Kimironko to town?",
+        "category": "Transport",
+        "area": "Kimironko",
+        "days_ago": 3,
+        "status": "Resolved",
+        "offers_allowed": False,
+        "custom_answers": [
+            {
+                "answer": "Standard daytime moto from Kimironko taxi park to town is 1,200 to 1,500 RWF. During evening rush hour they often ask 1,800 RWF.",
+                "price_rwf": 1500,
+                "place_seen": "Kimironko to Town route",
+                "is_best": True,
+            }
+        ],
+    },
+    {
+        "question": "How much should 1 kg of avocados cost at Kimironko market?",
+        "category": "Prices",
+        "area": "Kimironko",
+        "days_ago": 5,
+        "status": "Answered",
+        "offers_allowed": False,
+        "custom_answers": [
+            {
+                "answer": "Usually 600–800 RWF for large ripe ones if you walk inside the market stalls instead of buying at the main gate.",
+                "price_rwf": 700,
+                "place_seen": "Kimironko indoor market",
+                "is_best": True,
+            }
+        ],
+    },
+    {
         "question": "How much is a used iPhone 13, 128GB in Remera?",
         "category": "Prices",
         "area": "Remera",
+        "days_ago": 7,
         "answer": "In Remera shops last week, 128GB iPhone 13 was around 380,000–420,000 RWF depending on battery health.",
         "price_rwf": 400000,
         "place_seen": "Remera, near the stadium",
@@ -134,6 +213,8 @@ class Command(BaseCommand):
         vendor.save()
 
         for item in SEED:
+            status = item.get("status", Question.STATUS_ANSWERED)
+            offers_allowed = item.get("offers_allowed", True)
             question, _ = Question.objects.get_or_create(
                 question=item["question"],
                 defaults={
@@ -141,27 +222,61 @@ class Command(BaseCommand):
                     "category": item["category"],
                     "area": item["area"],
                     "language": "English",
-                    "status": Question.STATUS_ANSWERED,
+                    "status": status,
+                    "offers_allowed": offers_allowed,
                 },
             )
-            answer, created = Answer.objects.get_or_create(
-                question=question,
-                answer=item["answer"],
-                defaults={
-                    "user": helper,
-                    "price_rwf": item["price_rwf"],
-                    "place_seen": item["place_seen"],
-                    "last_confirmed_at": timezone.now(),
-                    "upvotes": 3,
-                },
-            )
-            if created:
-                PricePoint.objects.get_or_create(
-                    item=item["question"][:200],
-                    area=item["area"],
-                    price_rwf=item["price_rwf"],
-                    source_answer=answer,
+            question.status = status
+            question.offers_allowed = offers_allowed
+            question.save()
+
+            if "hours_ago" in item:
+                target_time = timezone.now() - timedelta(hours=item["hours_ago"])
+                Question.objects.filter(id=question.id).update(created_at=target_time)
+            elif "days_ago" in item:
+                target_time = timezone.now() - timedelta(days=item["days_ago"])
+                Question.objects.filter(id=question.id).update(created_at=target_time)
+
+            if "custom_answers" in item:
+                for c_ans in item["custom_answers"]:
+                    ans_obj, c_created = Answer.objects.get_or_create(
+                        question=question,
+                        answer=c_ans["answer"],
+                        defaults={
+                            "user": helper,
+                            "price_rwf": c_ans.get("price_rwf"),
+                            "place_seen": c_ans.get("place_seen", ""),
+                            "last_confirmed_at": timezone.now(),
+                            "upvotes": 2,
+                            "is_best": c_ans.get("is_best", False),
+                        },
+                    )
+                    if c_ans.get("price_rwf") and c_created:
+                        PricePoint.objects.get_or_create(
+                            item=item["question"][:200],
+                            area=item["area"],
+                            price_rwf=c_ans["price_rwf"],
+                            source_answer=ans_obj,
+                        )
+            elif "answer" in item:
+                answer, created = Answer.objects.get_or_create(
+                    question=question,
+                    answer=item["answer"],
+                    defaults={
+                        "user": helper,
+                        "price_rwf": item.get("price_rwf"),
+                        "place_seen": item.get("place_seen", ""),
+                        "last_confirmed_at": timezone.now(),
+                        "upvotes": 3,
+                    },
                 )
+                if created and item.get("price_rwf"):
+                    PricePoint.objects.get_or_create(
+                        item=item["question"][:200],
+                        area=item["area"],
+                        price_rwf=item["price_rwf"],
+                        source_answer=answer,
+                    )
 
         phone_q = Question.objects.get(question__startswith="How much is a used iPhone")
         offer, _ = Offer.objects.get_or_create(

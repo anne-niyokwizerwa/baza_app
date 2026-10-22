@@ -34,6 +34,7 @@ KIGALI_AREAS = [
     ("Kinyinya", "Kinyinya"),
     ("Nyabugogo", "Nyabugogo"),
     ("Nyamirambo", "Nyamirambo"),
+    ("Town", "Town"),
     ("Kiyovu", "Kiyovu"),
     ("Muhima", "Muhima"),
     ("Gikondo", "Gikondo"),
@@ -239,6 +240,8 @@ class Vendor(models.Model):
         (PLAN_PRO, PLAN_PRO),
     ]
 
+    CATEGORY_CHOICES = QUESTION_CATEGORIES
+
     user = models.OneToOneField(
         User,
         on_delete=models.CASCADE,
@@ -265,6 +268,8 @@ class Vendor(models.Model):
         default=PLAN_FREE,
     )
     plan_activated_at = models.DateTimeField(null=True, blank=True)
+    plan_expires_at = models.DateTimeField(null=True, blank=True)
+    trial_ends_at = models.DateTimeField(null=True, blank=True)
     typical_reply_minutes = models.PositiveIntegerField(default=60)
     is_suspended = models.BooleanField(default=False)
     confirmed_reports = models.PositiveIntegerField(default=0)
@@ -481,3 +486,70 @@ class PricePoint(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     last_confirmed_at = models.DateTimeField(auto_now_add=True)
+class Payment(models.Model):
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_REJECTED = "rejected"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Pending"),
+        (STATUS_APPROVED, "Approved"),
+        (STATUS_REJECTED, "Rejected"),
+    ]
+
+    PLAN_BASIC = "basic"
+    PLAN_PRO = "pro"
+    PLAN_CHOICES = [
+        (PLAN_BASIC, "Basic — 5,000 RWF"),
+        (PLAN_PRO, "Pro — 15,000 RWF"),
+    ]
+
+    PLAN_PRICES = {
+        PLAN_BASIC: 5000,
+        PLAN_PRO: 15000,
+    }
+
+    MONTHS = 1
+
+    vendor = models.ForeignKey(
+        Vendor,
+        on_delete=models.CASCADE,
+        related_name="payments",
+    )
+    plan = models.CharField(max_length=10, choices=PLAN_CHOICES)
+    amount_rwf = models.IntegerField()
+    phone_number = models.CharField(max_length=20)
+    transaction_id = models.CharField(max_length=60, unique=True)
+    status = models.CharField(
+        max_length=10, choices=STATUS_CHOICES, default=STATUS_PENDING
+    )
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_payments",
+    )
+    notes = models.TextField(blank=True)
+
+    def __str__(self):
+        return f"{self.vendor.business_name} — {self.plan} — {self.status}"
+
+
+class VendorSubscription(models.Model):
+    """
+    Optional: keeps a clean history of paid periods.
+    """
+    vendor = models.ForeignKey(
+        Vendor, on_delete=models.CASCADE, related_name="subscriptions"
+    )
+    plan = models.CharField(max_length=10)
+    started_at = models.DateTimeField()
+    expires_at = models.DateTimeField()
+    payment = models.OneToOneField(
+        Payment, on_delete=models.SET_NULL, null=True, blank=True
+    )
+
+    def __str__(self):
+        return f"{self.vendor.business_name} — {self.plan} until {self.expires_at:%Y-%m-%d}"    
