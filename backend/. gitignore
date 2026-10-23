@@ -12,3 +12,5 @@ firebase-service-account.json
 # React
 web/node_modules/
 web/dist/
+/db_backup_before_postgres.sqlite3
+/baza_data.json

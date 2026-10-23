@@ -25,3 +25,6 @@ dist/
 .DS_Store
 Thumbs.db
 /firebase-service-account.json
+
+/baza_data.json
+/db_backup_before_postgres.sqlite3

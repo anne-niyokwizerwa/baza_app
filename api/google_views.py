@@ -12,34 +12,24 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 
-# Initialize Firebase Admin SDK
+# Initialize Firebase Admin SDK safely so a missing credential doesn't crash the entire server
 if not firebase_admin._apps:
     firebase_credentials = os.environ.get("FIREBASE_SERVICE_ACCOUNT")
 
-    if firebase_credentials:
-        try:
-            # Render: read credentials from environment variable
+    try:
+        if firebase_credentials:
             cred_info = json.loads(firebase_credentials)
             cred = credentials.Certificate(cred_info)
-        except (json.JSONDecodeError, ValueError) as exc:
-            raise RuntimeError(
-                "FIREBASE_SERVICE_ACCOUNT is not valid JSON. "
-                "Check the environment variable in Render."
-            ) from exc
-    else:
-        # Local development: use the private JSON file
-        cred_path = settings.BASE_DIR / "firebase-service-account.json"
-
-        if not cred_path.exists():
-            raise RuntimeError(
-                "Firebase credentials are missing. Set the "
-                "FIREBASE_SERVICE_ACCOUNT environment variable or "
-                "add firebase-service-account.json locally."
-            )
-
-        cred = credentials.Certificate(str(cred_path))
-
-    firebase_admin.initialize_app(cred)
+            firebase_admin.initialize_app(cred)
+        else:
+            cred_path = settings.BASE_DIR / "firebase-service-account.json"
+            if cred_path.exists():
+                cred = credentials.Certificate(str(cred_path))
+                firebase_admin.initialize_app(cred)
+            else:
+                print("WARNING: Firebase credentials not found. Google login will be disabled until FIREBASE_SERVICE_ACCOUNT is set.")
+    except Exception as exc:
+        print(f"WARNING: Failed to initialize Firebase Admin SDK: {exc}")
 
 
 @api_view(["POST"])
