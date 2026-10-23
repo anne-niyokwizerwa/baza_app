@@ -19,7 +19,8 @@ function Login() {
     setMessage(""); setSuccess(false);
 
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/login/", {
+      // CHANGED: Pointing to Render backend
+      const res = await fetch("https://baza-backend.onrender.com/api/login/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
@@ -48,7 +49,8 @@ function Login() {
 
       // Send the Firebase ID token to Django
       const idToken = await user.getIdToken();
-      const res = await fetch("http://127.0.0.1:8000/api/google-login/", {
+      // CHANGED: Pointing to Render backend
+      const res = await fetch("https://baza-backend.onrender.com/api/google-login/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id_token: idToken }),
@@ -75,7 +77,8 @@ function Login() {
     setResetMessage("");
 
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/password-reset/", {
+      // CHANGED: Pointing to Render backend
+      const res = await fetch("https://baza-backend.onrender.com/api/password-reset/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: resetEmail }),
