@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import PaymentModal from "./PaymentModal";
-
-const API_BASE = "http://127.0.0.1:8000/api";
+import { API_BASE } from "./config";
 
 export default function VendorDashboard() {
   const token = localStorage.getItem("baza_token");
@@ -503,7 +502,7 @@ function BillingBanner() {
     setLoading(true);
     setFetchError(null);
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/vendor/billing/", {
+      const res = await fetch(`${API_BASE}/vendor/billing/`, {
         headers: { Authorization: `Token ${token}` },
       });
       const data = await res.json();
@@ -530,7 +529,7 @@ function BillingBanner() {
     if (!window.confirm("Are you sure you want to cancel? You will lose access to new buyer questions when your current plan expires.")) return;
 
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/vendor/cancel/", {
+      const res = await fetch(`${API_BASE}/vendor/cancel/`, {
         method: "POST",
         headers: { Authorization: `Token ${token}` },
       });
@@ -547,7 +546,7 @@ function BillingBanner() {
 
   const handleReactivate = async () => {
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/vendor/reactivate/", {
+      const res = await fetch(`${API_BASE}/vendor/reactivate/`, {
         method: "POST",
         headers: { Authorization: `Token ${token}` },
       });
@@ -794,14 +793,14 @@ function VendorStats({ vendorName }) {
   const [billingPlan, setBillingPlan] = useState("basic");
 
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/vendor/stats/", {
+    fetch(`${API_BASE}/vendor/stats/`, {
       headers: { Authorization: `Token ${token}` },
     })
       .then((r) => r.json())
       .then((d) => setStats(d))
       .catch(() => { });
 
-    fetch("http://127.0.0.1:8000/api/vendor/billing/", {
+    fetch(`${API_BASE}/vendor/billing/`, {
       headers: { Authorization: `Token ${token}` },
     })
       .then((r) => r.json())
@@ -987,7 +986,7 @@ function VendorOffers() {
   const [offers, setOffers] = useState([]);
 
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/vendor/offers/", {
+    fetch(`${API_BASE}/vendor/offers/`, {
       headers: { Authorization: `Token ${token}` },
     })
       .then((r) => r.json())

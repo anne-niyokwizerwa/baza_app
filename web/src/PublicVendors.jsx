@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API_BASE } from "./config";
 
 function PublicVendors({ vendorId }) {
   const [vendors, setVendors] = useState([]);
@@ -9,8 +10,8 @@ function PublicVendors({ vendorId }) {
   useEffect(() => {
     let active = true;
     const endpoint = vendorId
-      ? `http://127.0.0.1:8000/api/vendors/${vendorId}/`
-      : "http://127.0.0.1:8000/api/vendors/";
+      ? `${API_BASE}/vendors/${vendorId}/`
+      : `${API_BASE}/vendors/`;
 
     const loadVendors = async () => {
       try {

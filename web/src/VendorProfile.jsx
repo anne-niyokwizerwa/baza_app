@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API_BASE } from "./config";
 
 // Read the plan from the URL ONCE before defining the component
 const queryParams = new URLSearchParams(window.location.search);
@@ -49,7 +50,7 @@ function VendorProfile() {
   const loadProducts = async () => {
     if (!token) return;
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/vendor/products/", {
+      const response = await fetch(`${API_BASE}/vendor/products/`, {
         headers: { Authorization: `Token ${token}` },
       });
       const data = await response.json();
@@ -68,7 +69,7 @@ function VendorProfile() {
 
     const loadVendorProfile = async () => {
       try {
-        const response = await fetch("http://127.0.0.1:8000/api/vendor/profile/", {
+        const response = await fetch(`${API_BASE}/vendor/profile/`, {
           headers: { Authorization: `Token ${token}` },
         });
 
@@ -125,7 +126,7 @@ function VendorProfile() {
     try {
       const method = created ? "PUT" : "POST";
 
-      const response = await fetch("http://127.0.0.1:8000/api/vendor/profile/", {
+      const response = await fetch(`${API_BASE}/vendor/profile/`, {
         method: method,
         headers: {
           "Content-Type": "application/json",
@@ -167,7 +168,7 @@ function VendorProfile() {
     setProductMessage("");
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/vendor/products/", {
+      const response = await fetch(`${API_BASE}/vendor/products/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -200,7 +201,7 @@ function VendorProfile() {
 
   const handleDeleteProduct = async (productId) => {
     try {
-      const response = await fetch(`http://127.0.0.1:8000/api/vendor/products/${productId}/`, {
+      const response = await fetch(`${API_BASE}/vendor/products/${productId}/`, {
         method: "DELETE",
         headers: { Authorization: `Token ${token}` },
       });

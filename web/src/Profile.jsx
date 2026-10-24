@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API_BASE } from "./config";
 
 function Profile() {
   const [profile, setProfile] = useState({
@@ -30,7 +31,7 @@ function Profile() {
 
     try {
       const response = await fetch(
-        "http://127.0.0.1:8000/api/profile/",
+        `${API_BASE}/profile/`,
         {
           method: "GET",
           headers: {
@@ -79,7 +80,7 @@ function Profile() {
 
     try {
       const response = await fetch(
-        "http://127.0.0.1:8000/api/profile/",
+        `${API_BASE}/profile/`,
         {
           method: "PUT",
           headers: {

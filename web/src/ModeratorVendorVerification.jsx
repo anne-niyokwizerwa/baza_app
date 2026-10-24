@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API_BASE } from "./config";
 
 const getVendorStatus = (vendor) => vendor.status;
 
@@ -33,7 +34,7 @@ function ModeratorVendorVerification() {
     const loadVendorApplications = async () => {
       try {
         const response = await fetch(
-          "http://127.0.0.1:8000/api/moderator/vendors/",
+          `${API_BASE}/moderator/vendors/`,
           {
             headers: {
               Authorization: `Token ${token}`,
@@ -82,7 +83,7 @@ function ModeratorVendorVerification() {
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/api/moderator/vendors/${vendorId}/`,
+        `${API_BASE}/moderator/vendors/${vendorId}/`,
         {
           method: "PATCH",
           headers: {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { API_BASE } from "./config";
 
 function ChatDrawer({ offerId, offerTitle, onClose }) {
   const [messages, setMessages] = useState([]);
@@ -18,7 +19,7 @@ function ChatDrawer({ offerId, offerTitle, onClose }) {
     if (!token) return;
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/api/offers/${offerId}/messages/`,
+        `${API_BASE}/offers/${offerId}/messages/`,
         {
           headers: {
             Authorization: `Token ${token}`,
@@ -74,7 +75,7 @@ function ChatDrawer({ offerId, offerTitle, onClose }) {
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/api/offers/${offerId}/messages/`,
+        `${API_BASE}/offers/${offerId}/messages/`,
         {
           method: "POST",
           headers: {

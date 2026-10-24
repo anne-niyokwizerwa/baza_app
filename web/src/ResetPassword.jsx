@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { API_BASE } from "./config";
 
 export default function ResetPassword() {
     // Extract uid and token manually from the URL path (/reset-password/:uid/:token)
@@ -17,7 +18,7 @@ export default function ResetPassword() {
         setMessage("");
 
         try {
-            const res = await fetch("http://127.0.0.1:8000/api/password-reset/confirm/", {
+            const res = await fetch(`${API_BASE}/password-reset/confirm/`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ uid, token, password }),
