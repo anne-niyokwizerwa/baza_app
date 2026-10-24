@@ -6,6 +6,7 @@ import firebase_admin
 from firebase_admin import auth as firebase_auth, credentials
 from django.conf import settings
 from django.contrib.auth.models import User
+from api.models import Profile
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -82,6 +83,9 @@ def google_login(request):
             user.username = base_username
             user.save(update_fields=["username"])
 
+        # Ensure Profile exists for this user so Navbar and features work seamlessly
+        Profile.objects.get_or_create(user=user, defaults={"role": "Asker"})
+
         token, _ = Token.objects.get_or_create(user=user)
 
         return Response({
@@ -90,9 +94,9 @@ def google_login(request):
             "email": user.email,
         })
 
-    except Exception:
-        # Do not expose internal authentication details to the client.
+    except Exception as exc:
+        print(f"ERROR in google_login: {exc}")
         return Response(
-            {"error": "Invalid token or authentication failed."},
+            {"error": f"Authentication failed on server: {str(exc)}"},
             status=401,
         )
