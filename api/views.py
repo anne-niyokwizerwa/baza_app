@@ -2040,7 +2040,8 @@ def request_password_reset(request):
         for user in users:
             token = default_token_generator.make_token(user)
             uid = urlsafe_base64_encode(force_bytes(user.pk))
-            reset_link = f"http://localhost:5173/reset-password/{uid}/{token}"
+            frontend_base = getattr(settings, "FRONTEND_URL", "https://baza-app.vercel.app").rstrip("/")
+            reset_link = f"{frontend_base}/reset-password/{uid}/{token}"
             subject = "Baza · Password Reset Request"
             message = f"Hi {user.username},\n\nClick the link below to reset your password:\n{reset_link}\n\nIf you didn't request this, ignore this email."
             send_mail(
