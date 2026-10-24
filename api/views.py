@@ -2053,11 +2053,10 @@ def request_password_reset(request):
             )
         return Response({"message": "If that email exists, a reset link has been sent."})
     except Exception as e:
-        # Log the exception for debugging
         import traceback, logging
         logger = logging.getLogger(__name__)
         logger.error("Password reset error: %s", traceback.format_exc())
-        return Response({"error": "Internal server error during password reset."}, status=500)
+        return Response({"error": f"Failed to send email: {str(e)}"}, status=500)
 
 
 
