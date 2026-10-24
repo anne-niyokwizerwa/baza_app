@@ -1,5 +1,11 @@
 import { initializeApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { 
+    getAuth, 
+    GoogleAuthProvider, 
+    signInWithPopup, 
+    signInWithRedirect, 
+    getRedirectResult 
+} from "firebase/auth";
 
 const firebaseConfig = {
     apiKey: "AIzaSyAVFF-2hxh2xpj44d5vOcHl8557h2QdS1A",
@@ -21,3 +27,5 @@ googleProvider.setCustomParameters({
 });
 
 export const signInWithGoogle = () => signInWithPopup(auth, googleProvider);
+export const signInWithGoogleRedirect = () => signInWithRedirect(auth, googleProvider);
+export const checkGoogleRedirectResult = () => getRedirectResult(auth);

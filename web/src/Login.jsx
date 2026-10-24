@@ -1,6 +1,9 @@
-import { useState } from "react";
-import { signInWithGoogle } from "./firebase";
-// Removed direct auth and provider imports; using signInWithGoogle helper
+import { useEffect, useState } from "react";
+import { 
+  signInWithGoogle, 
+  signInWithGoogleRedirect, 
+  checkGoogleRedirectResult 
+} from "./firebase";
 
 function Login() {
   const [username, setUsername] = useState("");
@@ -14,12 +17,49 @@ function Login() {
   const [resetMessage, setResetMessage] = useState("");
   const [resetLoading, setResetLoading] = useState(false);
 
+  // Process redirect login result if user returns from Google redirect
+  useEffect(() => {
+    checkGoogleRedirectResult()
+      .then(async (result) => {
+        if (result && result.user) {
+          setMessage("Google sign-in detected. Authenticating...");
+          await sendGoogleTokenToBackend(result.user);
+        }
+      })
+      .catch((err) => {
+        console.error("Redirect login error:", err);
+      });
+  }, []);
+
+  const sendGoogleTokenToBackend = async (user) => {
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch("https://baza-backend.onrender.com/api/google-login/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id_token: idToken }),
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        setSuccess(true);
+        setMessage("Google Login successful. Redirecting...");
+        localStorage.setItem("baza_token", data.token);
+        localStorage.setItem("baza_username", data.username);
+        setTimeout(() => { window.location.href = "/"; }, 800);
+      } else {
+        setMessage(data.error || "Google login failed on backend.");
+      }
+    } catch {
+      setMessage("Could not connect to the Baza server.");
+    }
+  };
+
   const handleLogin = async (event) => {
     event.preventDefault();
     setMessage(""); setSuccess(false);
 
     try {
-      // CHANGED: Pointing to Render backend
       const res = await fetch("https://baza-backend.onrender.com/api/login/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -45,35 +85,25 @@ function Login() {
     setMessage("");
     try {
       const result = await signInWithGoogle();
-      const user = result.user;
-
-      // Send the Firebase ID token to Django
-      const idToken = await user.getIdToken();
-      // CHANGED: Pointing to Render backend
-      const res = await fetch("https://baza-backend.onrender.com/api/google-login/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id_token: idToken }),
-      });
-      const data = await res.json();
-
-      if (res.ok) {
-        setSuccess(true);
-        setMessage("Google Login successful. Redirecting...");
-        localStorage.setItem("baza_token", data.token);
-        localStorage.setItem("baza_username", data.username);
-        setTimeout(() => { window.location.href = "/"; }, 800);
-      } else {
-        setMessage(data.error || "Google login failed on backend.");
+      if (result && result.user) {
+        await sendGoogleTokenToBackend(result.user);
       }
     } catch (error) {
       console.error("Google sign-in error:", error);
-      if (error.code === "auth/unauthorized-domain") {
-        setMessage("Firebase Error: This domain is not authorized in Firebase Console (Authentication > Settings > Authorized domains).");
-      } else if (error.code === "auth/popup-blocked") {
-        setMessage("Popup was blocked by your browser. Please allow popups for this site.");
-      } else if (error.code === "auth/popup-closed-by-user") {
-        setMessage("Google sign-in was closed before completing.");
+      // If popup was blocked or failed due to COOP / window.closed, automatically fallback to redirect!
+      if (
+        error.code === "auth/popup-blocked" || 
+        error.code === "auth/popup-closed-by-user" || 
+        error.message?.includes("Cross-Origin-Opener-Policy")
+      ) {
+        setMessage("Popup was closed or restricted. Redirecting to Google Sign-In...");
+        try {
+          await signInWithGoogleRedirect();
+        } catch (redirectErr) {
+          setMessage(`Google login failed: ${redirectErr.message || redirectErr.code}`);
+        }
+      } else if (error.code === "auth/unauthorized-domain") {
+        setMessage("Firebase Error: This domain is not authorized in Firebase Console.");
       } else {
         setMessage(`Google login failed: ${error.message || error.code || "unknown error"}`);
       }
