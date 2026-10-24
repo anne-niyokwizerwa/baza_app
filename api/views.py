@@ -2044,13 +2044,33 @@ def request_password_reset(request):
             reset_link = f"{frontend_base}/reset-password/{uid}/{token}"
             subject = "Baza · Password Reset Request"
             message = f"Hi {user.username},\n\nClick the link below to reset your password:\n{reset_link}\n\nIf you didn't request this, ignore this email."
-            send_mail(
-                subject,
-                message,
-                settings.DEFAULT_FROM_EMAIL,
-                [email],
-                fail_silently=False,
-            )
+            resend_api_key = os.environ.get("RESEND_API_KEY")
+            if resend_api_key:
+                import requests
+                res = requests.post(
+                    "https://api.resend.com/emails",
+                    headers={
+                        "Authorization": f"Bearer {resend_api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "from": os.environ.get("RESEND_FROM", "Baza <onboarding@resend.dev>"),
+                        "to": [email],
+                        "subject": subject,
+                        "text": message,
+                    },
+                    timeout=10,
+                )
+                if res.status_code >= 400:
+                    raise RuntimeError(f"Resend API error ({res.status_code}): {res.text}")
+            else:
+                send_mail(
+                    subject,
+                    message,
+                    settings.DEFAULT_FROM_EMAIL,
+                    [email],
+                    fail_silently=False,
+                )
         return Response({"message": "If that email exists, a reset link has been sent."})
     except Exception as e:
         import traceback, logging
