@@ -1,5 +1,5 @@
-export const API_BASE =
-  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api";
+const rawApiUrl = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/+$/, "");
+export const API_BASE = rawApiUrl.endsWith("/api") ? rawApiUrl : `${rawApiUrl}/api`;
 
 export const ASK_CATEGORIES = [
   "Prices",
