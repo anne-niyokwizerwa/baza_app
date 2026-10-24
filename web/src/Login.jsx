@@ -64,10 +64,19 @@ function Login() {
         localStorage.setItem("baza_username", data.username);
         setTimeout(() => { window.location.href = "/"; }, 800);
       } else {
-        setMessage(data.error || "Google login failed.");
+        setMessage(data.error || "Google login failed on backend.");
       }
     } catch (error) {
-      setMessage("Google login cancelled or failed.");
+      console.error("Google sign-in error:", error);
+      if (error.code === "auth/unauthorized-domain") {
+        setMessage("Firebase Error: This domain is not authorized in Firebase Console (Authentication > Settings > Authorized domains).");
+      } else if (error.code === "auth/popup-blocked") {
+        setMessage("Popup was blocked by your browser. Please allow popups for this site.");
+      } else if (error.code === "auth/popup-closed-by-user") {
+        setMessage("Google sign-in was closed before completing.");
+      } else {
+        setMessage(`Google login failed: ${error.message || error.code || "unknown error"}`);
+      }
     }
   };
 
