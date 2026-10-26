@@ -159,6 +159,12 @@ from .views import (
     my_answers,
     request_password_reset,
     confirm_password_reset,
+    moderator_user_list,
+    moderator_user_detail,
+    moderator_stats,
+    moderator_products,
+    moderator_questions,
+    moderator_reviews,
 )
 
 urlpatterns = [
@@ -389,6 +395,15 @@ urlpatterns = [
     path("moderator/vendors/<int:vendor_id>/verify/", verify_vendor),
     path("moderator/payments/", moderator_payment_list),
     path("moderator/payments/<int:payment_id>/", moderator_review_payment),
+    path("moderator/users/", moderator_user_list),
+    path("moderator/users/<int:user_id>/", moderator_user_detail),
+    path("moderator/stats/", moderator_stats),
+    path("moderator/products/", moderator_products),
+    path("moderator/products/<int:product_id>/", moderator_products),
+    path("moderator/all-questions/", moderator_questions),
+    path("moderator/all-questions/<int:question_id>/", moderator_questions),
+    path("moderator/reviews/", moderator_reviews),
+    path("moderator/reviews/<int:rating_id>/", moderator_reviews),
     path("vendor/offers/", vendor_offers),
     path("vendor/cancel/", vendor_cancel_plan),
     path("vendor/reactivate/", vendor_reactivate_plan),

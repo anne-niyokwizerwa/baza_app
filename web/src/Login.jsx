@@ -4,6 +4,7 @@ import {
   signInWithGoogleRedirect, 
   checkGoogleRedirectResult 
 } from "./firebase";
+import { API_BASE } from "./config";
 
 function Login() {
   const [username, setUsername] = useState("");
@@ -34,7 +35,7 @@ function Login() {
   const sendGoogleTokenToBackend = async (user) => {
     try {
       const idToken = await user.getIdToken();
-      const res = await fetch("https://baza-backend.onrender.com/api/google-login/", {
+      const res = await fetch(`${API_BASE}/google-login/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id_token: idToken }),
@@ -46,6 +47,14 @@ function Login() {
         setMessage("Google Login successful. Redirecting...");
         localStorage.setItem("baza_token", data.token);
         localStorage.setItem("baza_username", data.username);
+        if (data.is_moderator) {
+          localStorage.setItem("baza_is_moderator", "true");
+        } else {
+          localStorage.removeItem("baza_is_moderator");
+        }
+        if (data.role) {
+          localStorage.setItem("baza_role", data.role);
+        }
         setTimeout(() => { window.location.href = "/"; }, 800);
       } else {
         setMessage(data.error || "Google login failed on backend.");
@@ -60,7 +69,7 @@ function Login() {
     setMessage(""); setSuccess(false);
 
     try {
-      const res = await fetch("https://baza-backend.onrender.com/api/login/", {
+      const res = await fetch(`${API_BASE}/login/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
@@ -72,6 +81,14 @@ function Login() {
         setMessage("Login successful. Redirecting...");
         localStorage.setItem("baza_token", data.token);
         localStorage.setItem("baza_username", data.username);
+        if (data.is_moderator) {
+          localStorage.setItem("baza_is_moderator", "true");
+        } else {
+          localStorage.removeItem("baza_is_moderator");
+        }
+        if (data.role) {
+          localStorage.setItem("baza_role", data.role);
+        }
         setTimeout(() => { window.location.href = "/"; }, 800);
       } else {
         setMessage(data.error || "Login failed.");
@@ -116,8 +133,7 @@ function Login() {
     setResetMessage("");
 
     try {
-      // CHANGED: Pointing to Render backend
-      const res = await fetch("https://baza-backend.onrender.com/api/password-reset/", {
+      const res = await fetch(`${API_BASE}/password-reset/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: resetEmail }),

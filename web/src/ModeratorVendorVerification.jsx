@@ -139,22 +139,51 @@ function ModeratorVendorVerification() {
           </div>
         </div>
 
-        {/* ── LINK TO PAYMENTS PAGE ── */}
-        <a
-          href="/moderator/payments"
-          style={{
-            display: "inline-block",
-            background: "#1a6a3a",
-            color: "#fff",
-            padding: "10px 20px",
-            borderRadius: 50,
-            textDecoration: "none",
-            fontWeight: 700,
-            marginBottom: 20,
-          }}
-        >
-          💰 Review payments
-        </a>
+        {/* ── MODERATOR NAVIGATION TABS ── */}
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}>
+          <a
+            href="/moderator"
+            style={{
+              background: "#1a6a3a",
+              color: "#fff",
+              padding: "9px 18px",
+              borderRadius: 50,
+              textDecoration: "none",
+              fontWeight: 700,
+              fontSize: 14,
+            }}
+          >
+            ✓ Vendor Verification
+          </a>
+          <a
+            href="/moderator/payments"
+            style={{
+              background: "#e7e5e4",
+              color: "#44403c",
+              padding: "9px 18px",
+              borderRadius: 50,
+              textDecoration: "none",
+              fontWeight: 700,
+              fontSize: 14,
+            }}
+          >
+            💰 Review Payments
+          </a>
+          <a
+            href="/moderator/users"
+            style={{
+              background: "#e7e5e4",
+              color: "#44403c",
+              padding: "9px 18px",
+              borderRadius: 50,
+              textDecoration: "none",
+              fontWeight: 700,
+              fontSize: 14,
+            }}
+          >
+            👥 Manage Users
+          </a>
+        </div>
 
         {message && (
           <p

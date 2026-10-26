@@ -67,9 +67,55 @@ export default function ModeratorPayments() {
         >
             <div style={{ maxWidth: 960, margin: "0 auto" }}>
                 <h1 style={{ fontSize: "2rem", fontWeight: 900 }}>Payment Reviews</h1>
-                <p style={{ color: "#666", marginBottom: 24 }}>
+                <p style={{ color: "#666", marginBottom: 20 }}>
                     Verify MoMo transactions and approve vendor plans.
                 </p>
+
+                {/* ── MODERATOR NAVIGATION TABS ── */}
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 24 }}>
+                    <a
+                        href="/moderator"
+                        style={{
+                            background: "#e7e5e4",
+                            color: "#44403c",
+                            padding: "9px 18px",
+                            borderRadius: 50,
+                            textDecoration: "none",
+                            fontWeight: 700,
+                            fontSize: 14,
+                        }}
+                    >
+                        ✓ Vendor Verification
+                    </a>
+                    <a
+                        href="/moderator/payments"
+                        style={{
+                            background: "#1a6a3a",
+                            color: "#fff",
+                            padding: "9px 18px",
+                            borderRadius: 50,
+                            textDecoration: "none",
+                            fontWeight: 700,
+                            fontSize: 14,
+                        }}
+                    >
+                        💰 Review Payments
+                    </a>
+                    <a
+                        href="/moderator/users"
+                        style={{
+                            background: "#e7e5e4",
+                            color: "#44403c",
+                            padding: "9px 18px",
+                            borderRadius: 50,
+                            textDecoration: "none",
+                            fontWeight: 700,
+                            fontSize: 14,
+                        }}
+                    >
+                        👥 Manage Users
+                    </a>
+                </div>
 
                 {error && (
                     <div

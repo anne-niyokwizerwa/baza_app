@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { API_BASE } from "./config";
 
 function Register() {
   // 1. Read the plan from the URL
@@ -25,7 +26,7 @@ function Register() {
     setLoading(true);
 
     try {
-      const res = await fetch("https://baza-backend.onrender.com/api/register/", {
+      const res = await fetch(`${API_BASE}/register/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

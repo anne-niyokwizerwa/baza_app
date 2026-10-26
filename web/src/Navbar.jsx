@@ -49,12 +49,19 @@ export default function Navbar() {
 
   const username = profile?.username || storedUsername || "";
   const points = profile?.points ?? userPoints;
-  const isVendor = Boolean(profile?.vendor || profile?.role === "Vendor");
-  const isModerator = Boolean(profile?.is_moderator);
+  const isVendor = Boolean(profile?.vendor || profile?.role === "Vendor" || localStorage.getItem("baza_role") === "Vendor");
+  const isModerator = Boolean(
+    profile?.is_moderator ||
+    profile?.role === "Moderator" ||
+    localStorage.getItem("baza_is_moderator") === "true" ||
+    localStorage.getItem("baza_role") === "Moderator"
+  );
 
   const logout = () => {
     localStorage.removeItem("baza_token");
     localStorage.removeItem("baza_username");
+    localStorage.removeItem("baza_is_moderator");
+    localStorage.removeItem("baza_role");
     window.location.href = "/";
   };
 
@@ -141,7 +148,9 @@ export default function Navbar() {
               {profileDropdownOpen && (
                 <div className="nav-dropdown-menu">
                   <div className="nav-dropdown-header">
-                    <span className="nav-dropdown-user-label">Signed in as</span>
+                    <span className="nav-dropdown-user-label">
+                      Signed in as {isModerator && <span style={{ color: "#7c3aed", fontWeight: 800 }}>• ADMIN</span>}
+                    </span>
                     <strong className="nav-dropdown-username">
                       {username || "User"}
                     </strong>
@@ -152,27 +161,30 @@ export default function Navbar() {
                   <div className="nav-dropdown-divider" />
 
                   <a href="/profile" className="nav-dropdown-item">
-                    My Profile
+                    👤 My Profile
                   </a>
 
                   <a href="/my-answers" className="nav-dropdown-item">
-                    My Answers
+                    💬 My Answers
                   </a>
 
                   {isVendor && (
                     <a href="/vendor-dashboard" className="nav-dropdown-item">
-                      Dashboard
+                      🏪 Vendor Dashboard
                     </a>
                   )}
 
                   {isModerator && (
-                    <a
-                      href="/moderator"
-                      className="nav-dropdown-item nav-dropdown-moderator"
-                      style={{ color: "#d97706", fontWeight: 600 }}
-                    >
-                      Moderator Panel
-                    </a>
+                    <>
+                      <div className="nav-dropdown-divider" />
+                      <a
+                        href="/admin"
+                        className="nav-dropdown-item"
+                        style={{ color: "#22c55e", fontWeight: 800 }}
+                      >
+                        📊 Admin Dashboard
+                      </a>
+                    </>
                   )}
 
                   <div className="nav-dropdown-divider" />

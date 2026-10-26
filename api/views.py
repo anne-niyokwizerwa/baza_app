@@ -811,6 +811,7 @@ def _serialize_vendor(vendor, include_reviews=False, include_products=True, incl
         "services": vendor.services,
         "is_verified": is_verified,
         "status": vendor.verification_status,
+        "verification_status": vendor.verification_status,
         "plan": vendor.plan,
         "plan_expires_at": getattr(vendor, "plan_expires_at", None),
         "is_suspended": vendor.is_suspended,
@@ -1069,13 +1070,27 @@ def moderator_vendor_detail(request, vendor_id):
         requested_status = request.data.get("status")
 
         if requested_status is None:
-            if not isinstance(is_verified, bool):
-                return Response({"error": "A valid verification status is required."}, status=400)
-            requested_status = (Vendor.STATUS_VERIFIED if is_verified else Vendor.STATUS_REJECTED)
+            if isinstance(is_verified, bool):
+                requested_status = (Vendor.STATUS_VERIFIED if is_verified else Vendor.STATUS_REJECTED)
+
+        # Allow flexible status strings
+        status_map = {
+            "verified": Vendor.STATUS_VERIFIED,
+            "verified vendor": Vendor.STATUS_VERIFIED,
+            "approve": Vendor.STATUS_VERIFIED,
+            "approved": Vendor.STATUS_VERIFIED,
+            "rejected": Vendor.STATUS_REJECTED,
+            "reject": Vendor.STATUS_REJECTED,
+            "pending": Vendor.STATUS_PENDING,
+            "pending verification": Vendor.STATUS_PENDING,
+        }
+
+        if requested_status and str(requested_status).lower() in status_map:
+            requested_status = status_map[str(requested_status).lower()]
 
         valid_statuses = {status for status, _ in Vendor.VERIFICATION_STATUS_CHOICES}
         if requested_status not in valid_statuses:
-            return Response({"error": "Invalid verification status."}, status=400)
+            return Response({"error": f"Invalid verification status. Allowed: {valid_statuses}"}, status=400)
 
         vendor.verification_status = requested_status
         requested_plan = request.data.get("plan")
@@ -2136,3 +2151,341 @@ def vendor_offers(request):
         }
         for o in offers
     ])
+
+
+# =========================================================
+# MODERATOR - USER MANAGEMENT
+# =========================================================
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def moderator_user_list(request):
+    if not _is_moderator(request.user):
+        return Response({"error": "Only moderators can view and manage users."}, status=403)
+
+    query = request.GET.get("q", "").strip()
+    role_filter = request.GET.get("role", "").strip()
+    status_filter = request.GET.get("status", "").strip()
+
+    users = User.objects.all().select_related("profile").prefetch_related("vendor").order_by("-date_joined")
+
+    if query:
+        users = users.filter(
+            models.Q(username__icontains=query)
+            | models.Q(email__icontains=query)
+            | models.Q(first_name__icontains=query)
+            | models.Q(last_name__icontains=query)
+            | models.Q(profile__full_name__icontains=query)
+            | models.Q(profile__phone__icontains=query)
+        )
+
+    if role_filter:
+        users = users.filter(profile__role=role_filter)
+
+    if status_filter == "active":
+        users = users.filter(is_active=True)
+    elif status_filter == "inactive":
+        users = users.filter(is_active=False)
+
+    users_page = users[:200]
+
+    result = []
+    for u in users_page:
+        p = getattr(u, "profile", None)
+        v = getattr(u, "vendor", None)
+
+        result.append({
+            "id": u.id,
+            "username": u.username,
+            "email": u.email,
+            "full_name": p.full_name if p else f"{u.first_name} {u.last_name}".strip(),
+            "phone": p.phone if p else "",
+            "location": p.location if p else "",
+            "role": p.role if p else "Asker",
+            "points": p.points if p else 0,
+            "helper_level": p.helper_level if p else "New",
+            "is_active": u.is_active,
+            "is_staff": u.is_staff,
+            "is_superuser": u.is_superuser,
+            "date_joined": u.date_joined,
+            "vendor_status": v.verification_status if v else None,
+            "vendor_business_name": v.business_name if v else None,
+            "vendor_plan": v.plan if v else None,
+        })
+
+    return Response(result)
+
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([IsAuthenticated])
+def moderator_user_detail(request, user_id):
+    if not _is_moderator(request.user):
+        return Response({"error": "Only moderators can view and manage users."}, status=403)
+
+    try:
+        target_user = User.objects.select_related("profile").get(id=user_id)
+    except User.DoesNotExist:
+        return Response({"error": "User not found."}, status=404)
+
+    if request.method == "DELETE":
+        if target_user == request.user:
+            return Response({"error": "You cannot delete your own account from here."}, status=400)
+        if target_user.is_superuser and not request.user.is_superuser:
+            return Response({"error": "Cannot delete superuser account."}, status=403)
+        target_user.delete()
+        return Response({"message": f"User @{target_user.username} has been deleted."})
+
+    # PATCH
+    data = request.data
+
+    # Toggle / set is_active
+    if "is_active" in data:
+        if target_user == request.user and not data["is_active"]:
+            return Response({"error": "You cannot deactivate your own account."}, status=400)
+        target_user.is_active = bool(data["is_active"])
+        target_user.save(update_fields=["is_active"])
+
+    # Update role or points in profile
+    profile, _ = Profile.objects.get_or_create(user=target_user)
+
+    if "role" in data:
+        new_role = data["role"]
+        valid_roles = ["Asker", "Helper", "Vendor", "Moderator"]
+        if new_role not in valid_roles:
+            return Response({"error": f"Invalid role. Must be one of: {', '.join(valid_roles)}"}, status=400)
+        profile.role = new_role
+
+    if "points" in data:
+        try:
+            profile.points = max(0, int(data["points"]))
+        except (ValueError, TypeError):
+            pass
+
+    profile.save()
+
+    # Reset password if requested
+    if "password" in data and str(data["password"]).strip():
+        pwd = str(data["password"]).strip()
+        if len(pwd) < 6:
+            return Response({"error": "Password must be at least 6 characters."}, status=400)
+        target_user.set_password(pwd)
+        target_user.save(update_fields=["password"])
+
+    return Response({
+        "message": f"User @{target_user.username} updated successfully.",
+        "user": {
+            "id": target_user.id,
+            "username": target_user.username,
+            "email": target_user.email,
+            "role": profile.role,
+            "points": profile.points,
+            "is_active": target_user.is_active,
+        }
+    })
+
+
+# =========================================================
+# ADMIN / MODERATOR - OVERVIEW STATS & MANAGEMENT
+# =========================================================
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def moderator_stats(request):
+    if not _is_moderator(request.user):
+        return Response({"error": "Only moderators can view statistics."}, status=403)
+
+    total_users = User.objects.count()
+    active_users = User.objects.filter(is_active=True).count()
+    total_vendors = Vendor.objects.count()
+    pending_vendors = Vendor.objects.filter(verification_status=Vendor.STATUS_PENDING).count()
+    verified_vendors = Vendor.objects.filter(verification_status=Vendor.STATUS_VERIFIED).count()
+
+    total_products = Product.objects.count()
+    total_questions = Question.objects.count()
+    total_answers = Answer.objects.count()
+    pending_reports = Report.objects.filter(status=Report.STATUS_OPEN).count()
+    pending_payments = Payment.objects.filter(status=Payment.STATUS_PENDING).count()
+
+    # Recent users
+    recent_users = User.objects.select_related("profile").order_by("-date_joined")[:6]
+    recent_users_data = [
+        {
+            "id": u.id,
+            "username": u.username,
+            "email": u.email,
+            "role": getattr(getattr(u, "profile", None), "role", "Asker"),
+            "date_joined": u.date_joined,
+            "is_active": u.is_active,
+        }
+        for u in recent_users
+    ]
+
+    # Recent vendors
+    recent_vendors = Vendor.objects.select_related("user").order_by("-created_at")[:6]
+    recent_vendors_data = [
+        {
+            "id": v.id,
+            "business_name": v.business_name,
+            "category": v.category,
+            "status": v.verification_status,
+            "created_at": v.created_at,
+            "username": v.user.username,
+        }
+        for v in recent_vendors
+    ]
+
+    # Recent reports
+    recent_reports = Report.objects.select_related("reporter", "offer__vendor").order_by("-created_at")[:6]
+    recent_reports_data = [
+        {
+            "id": r.id,
+            "reason": r.reason,
+            "reporter": r.reporter.username,
+            "vendor_name": r.offer.vendor.business_name if r.offer and r.offer.vendor else "N/A",
+            "status": r.status,
+            "created_at": r.created_at,
+        }
+        for r in recent_reports
+    ]
+
+    return Response({
+        "total_users": total_users,
+        "active_users": active_users,
+        "total_vendors": total_vendors,
+        "pending_vendors": pending_vendors,
+        "verified_vendors": verified_vendors,
+        "total_products": total_products,
+        "total_questions": total_questions,
+        "total_answers": total_answers,
+        "pending_reports": pending_reports,
+        "pending_payments": pending_payments,
+        "recent_users": recent_users_data,
+        "recent_vendors": recent_vendors_data,
+        "recent_reports": recent_reports_data,
+    })
+
+
+@api_view(["GET", "DELETE", "PATCH"])
+@permission_classes([IsAuthenticated])
+def moderator_products(request, product_id=None):
+    if not _is_moderator(request.user):
+        return Response({"error": "Only moderators can manage products."}, status=403)
+
+    if request.method == "GET":
+        q = request.GET.get("q", "").strip()
+        category = request.GET.get("category", "").strip()
+        products = Product.objects.select_related("vendor").order_by("-created_at")
+        if q:
+            products = products.filter(
+                models.Q(name__icontains=q)
+                | models.Q(description__icontains=q)
+                | models.Q(vendor__business_name__icontains=q)
+            )
+        if category:
+            products = products.filter(vendor__category=category)
+
+        return Response([
+            {
+                "id": p.id,
+                "name": p.name,
+                "description": p.description,
+                "price_rwf": p.price_rwf,
+                "is_available": p.is_available,
+                "created_at": p.created_at,
+                "vendor_id": p.vendor.id,
+                "vendor_name": p.vendor.business_name,
+                "vendor_category": p.vendor.category,
+                "vendor_phone": p.vendor.phone,
+            }
+            for p in products[:150]
+        ])
+
+    try:
+        product = Product.objects.get(id=product_id)
+    except Product.DoesNotExist:
+        return Response({"error": "Product not found."}, status=404)
+
+    if request.method == "DELETE":
+        product.delete()
+        return Response({"message": f"Product '{product.name}' deleted."})
+
+    if request.method == "PATCH":
+        if "is_available" in request.data:
+            product.is_available = bool(request.data["is_available"])
+        if "price_rwf" in request.data:
+            try:
+                product.price_rwf = int(request.data["price_rwf"])
+            except (ValueError, TypeError):
+                pass
+        product.save()
+        return Response({"message": "Product updated successfully."})
+
+
+@api_view(["GET", "DELETE"])
+@permission_classes([IsAuthenticated])
+def moderator_questions(request, question_id=None):
+    if not _is_moderator(request.user):
+        return Response({"error": "Only moderators can view questions."}, status=403)
+
+    if request.method == "GET":
+        q = request.GET.get("q", "").strip()
+        cat = request.GET.get("category", "").strip()
+        questions = Question.objects.select_related("user").order_by("-created_at")
+        if q:
+            questions = questions.filter(
+                models.Q(question__icontains=q) | models.Q(user__username__icontains=q)
+            )
+        if cat:
+            questions = questions.filter(category=cat)
+
+        return Response([
+            {
+                "id": item.id,
+                "question": item.question,
+                "category": item.category,
+                "area": item.area,
+                "status": item.status,
+                "author": item.user.username if item.user else "Anonymous",
+                "answers_count": item.answers.count(),
+                "created_at": item.created_at,
+            }
+            for item in questions[:100]
+        ])
+
+    try:
+        target = Question.objects.get(id=question_id)
+    except Question.DoesNotExist:
+        return Response({"error": "Question not found."}, status=404)
+
+    target.delete()
+    return Response({"message": "Question removed."})
+
+
+@api_view(["GET", "DELETE"])
+@permission_classes([IsAuthenticated])
+def moderator_reviews(request, rating_id=None):
+    if not _is_moderator(request.user):
+        return Response({"error": "Only moderators can manage reviews."}, status=403)
+
+    if request.method == "GET":
+        ratings = VendorRating.objects.select_related("offer__vendor", "offer__question").order_by("-created_at")
+        return Response([
+            {
+                "id": r.id,
+                "rating": r.rating,
+                "review": r.review,
+                "final_price_rwf": r.final_price_rwf,
+                "created_at": r.created_at,
+                "vendor_name": r.offer.vendor.business_name if r.offer and r.offer.vendor else "N/A",
+                "question": r.offer.question.question if r.offer and r.offer.question else "N/A",
+            }
+            for r in ratings[:100]
+        ])
+
+    try:
+        rev = VendorRating.objects.get(id=rating_id)
+    except VendorRating.DoesNotExist:
+        return Response({"error": "Review not found."}, status=404)
+
+    rev.delete()
+    return Response({"message": "Review removed."})
