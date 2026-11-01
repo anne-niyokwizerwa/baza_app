@@ -31,6 +31,7 @@ import {
   authHeaders,
   whatsappLink,
 } from "./config";
+import { useLanguage } from "./LanguageContext";
 
 
 function App() {
@@ -91,11 +92,11 @@ function timeAgo(dateString) {
   return `${diffInMonths}mo ago`;
 }
 
-function getAnswerSummary(question) {
+function getAnswerSummary(question, t) {
   const count = question.answer_count ?? (question.answers ? question.answers.length : 0);
-  if (count === 0) return "0 answers · Needs help";
-  if (count === 1) return "1 answer";
-  return `${count} answers`;
+  if (count === 0) return t ? t("cardAnswersSummaryNone") : "0 answers";
+  if (count === 1) return t ? `1 ${t("cardAnswersSummaryMultiple")}` : "1 answer";
+  return `${count} ${t ? t("cardAnswersSummaryMultiple") : "answers"}`;
 }
 
 
@@ -104,18 +105,25 @@ function getAnswerSummary(question) {
 // =========================================================
 
 function HomePage({ myQuestionsOnly = false }) {
+  const { lang, t } = useLanguage();
   const [question, setQuestion] = useState("");
   const [response, setResponse] = useState("");
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [questionCategory, setQuestionCategory] = useState("Prices");
   const [questionArea, setQuestionArea] = useState("Kimironko");
+  const [questionLanguage, setQuestionLanguage] = useState(lang || "English");
   const [offersAllowed, setOffersAllowed] = useState(true);
   const [searchText, setSearchText] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [areaFilter, setAreaFilter] = useState("");
   const [showAskModal, setShowAskModal] = useState(false);
   const [userPoints, setUserPoints] = useState(12);
+
+  // Sync question language when global language changes
+  useEffect(() => {
+    setQuestionLanguage(lang);
+  }, [lang]);
   // Listen for the global Navbar's Ask button or URL ?ask=true
   useEffect(() => {
     const handleOpenAsk = () => setShowAskModal(true);
@@ -256,6 +264,7 @@ function HomePage({ myQuestionsOnly = false }) {
           question: question,
           category: questionCategory,
           area: questionArea,
+          language: questionLanguage,
           offers_allowed: offersAllowed,
         }),
       });
@@ -288,16 +297,17 @@ function HomePage({ myQuestionsOnly = false }) {
     <div className="app">
 
       {/* HERO */}
+      {/* HERO */}
       <section className="hero-wrapper">
         <div className="hero-card">
-          <h1>Ask anything about life in Kigali.</h1>
-          <p>Locals answer in public. Vendors reach you only if you say yes.</p>
+          <h1>{t("heroTitle")}</h1>
+          <p>{t("heroSubtitle")}</p>
           <button
             type="button"
             className="hero-ask-btn"
             onClick={() => setShowAskModal(true)}
           >
-            Ask a question
+            {t("heroAskBtn")}
           </button>
         </div>
       </section>
@@ -331,7 +341,7 @@ function HomePage({ myQuestionsOnly = false }) {
             type="text"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Search questions… e.g. 'gas refill', 'mattress', 'iPhone'"
+            placeholder={t("searchPlaceholder")}
             style={{
               flex: 1,
               border: "none",
@@ -375,7 +385,7 @@ function HomePage({ myQuestionsOnly = false }) {
               fontSize: 14,
             }}
           >
-            Search
+            {t("searchBtn")}
           </button>
         </form>
       </div>
@@ -391,22 +401,39 @@ function HomePage({ myQuestionsOnly = false }) {
               loadQuestions({ category: "" });
             }}
           >
-            All
+            {t("filterAll")}
           </button>
-          {HOME_CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              className={`pill-button ${categoryFilter === cat ? "active" : "inactive"}`}
-              onClick={() => {
-                const next = categoryFilter === cat ? "" : cat;
-                setCategoryFilter(next);
-                loadQuestions({ category: next });
-              }}
-            >
-              {cat}
-            </button>
-          ))}
+          {HOME_CATEGORIES.map((cat) => {
+            const catTranslationKey =
+              cat === "Prices"
+                ? "catPrices"
+                : cat === "Where to buy"
+                ? "catWhereToBuy"
+                : cat === "Transport"
+                ? "catTransport"
+                : cat === "Housing"
+                ? "catHousing"
+                : cat === "Services"
+                ? "catServices"
+                : cat === "How to…"
+                ? "catHowTo"
+                : null;
+            const label = catTranslationKey ? t(catTranslationKey) : cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                className={`pill-button ${categoryFilter === cat ? "active" : "inactive"}`}
+                onClick={() => {
+                  const next = categoryFilter === cat ? "" : cat;
+                  setCategoryFilter(next);
+                  loadQuestions({ category: next });
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
 
         <div className="pills-row">
@@ -418,7 +445,7 @@ function HomePage({ myQuestionsOnly = false }) {
               loadQuestions({ area: "" });
             }}
           >
-            All areas
+            {t("filterAllAreas")}
           </button>
           {HOME_AREAS.map((area) => (
             <button
@@ -445,15 +472,15 @@ function HomePage({ myQuestionsOnly = false }) {
         {(categoryFilter || areaFilter || searchText) && (
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
             <p style={{ margin: 0, color: "var(--text-muted)", fontSize: "14px" }}>
-              Showing: <strong>{categoryFilter || "All categories"}</strong> in <strong>{areaFilter || "All areas"}</strong>
-              {searchText && ` matching "${searchText}"`}
+              {t("showingFilter")} <strong>{categoryFilter || t("filterAll")}</strong> {t("inLocation")} <strong>{areaFilter || t("filterAllAreas")}</strong>
+              {searchText && ` ${t("matching")} "${searchText}"`}
             </p>
             <button
               type="button"
               onClick={clearQuestionFilters}
               style={{ background: "transparent", border: "none", color: "var(--brand-green)", fontWeight: 600, cursor: "pointer", fontSize: "13px" }}
             >
-              Reset filters ✕
+              {t("resetFilters")}
             </button>
           </div>
         )}
@@ -467,27 +494,27 @@ function HomePage({ myQuestionsOnly = false }) {
         {myQuestionsOnly && !token ? (
           <div style={{ background: "#ffffff", border: "1px solid #efeae1", borderRadius: "20px", padding: "3rem", textAlign: "center" }}>
             <p style={{ color: "#6b7280", margin: "0 0 1rem 0", fontSize: "16px" }}>
-              Log in to see questions you have asked.
+              {t("emptyLoginPrompt")}
             </p>
             <a href="/login" className="hero-ask-btn" style={{ textDecoration: "none", display: "inline-block" }}>
-              Log In
+              {t("emptyLoginBtn")}
             </a>
           </div>
         ) : visibleQuestions.length === 0 ? (
           <div style={{ background: "#ffffff", border: "1px solid #efeae1", borderRadius: "20px", padding: "3rem", textAlign: "center" }}>
             <p style={{ color: "#6b7280", margin: "0 0 1rem 0", fontSize: "16px" }}>
               {myQuestionsOnly
-                ? "You have not asked any questions yet."
+                ? t("emptyNoQuestionsYet")
                 : searchText
                   ? `No questions found matching "${searchText}".`
-                  : "No questions found matching your filter."}
+                  : t("emptyNoMatches")}
             </p>
             <button
               type="button"
               className="hero-ask-btn"
               onClick={() => setShowAskModal(true)}
             >
-              Ask the first question
+              {t("emptyAskFirst")}
             </button>
           </div>
         ) : (
@@ -507,8 +534,8 @@ function HomePage({ myQuestionsOnly = false }) {
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div>
-                <h2>Ask the Kigali Community</h2>
-                <p>Locals answer in public. Vendors reach you only if you say yes.</p>
+                <h2>{t("askTitle")}</h2>
+                <p>{t("askSubtitle")}</p>
               </div>
               <button
                 type="button"
@@ -521,11 +548,11 @@ function HomePage({ myQuestionsOnly = false }) {
 
             <form onSubmit={(e) => { e.preventDefault(); askBaza(); }}>
               <div className="modal-form-group">
-                <label htmlFor="modal-question">Your question</label>
+                <label htmlFor="modal-question">{t("askTitle")}</label>
                 <textarea
                   id="modal-question"
                   rows="3"
-                  placeholder="e.g. How much is a gas refill in Remera these days?"
+                  placeholder={t("askPlaceholder")}
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   required
@@ -637,9 +664,9 @@ function HomePage({ myQuestionsOnly = false }) {
                 </p>
               )}
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
                 <div className="modal-form-group">
-                  <label htmlFor="modal-category">Category</label>
+                  <label htmlFor="modal-category">{t("askCategory")}</label>
                   <select
                     id="modal-category"
                     value={questionCategory}
@@ -652,7 +679,7 @@ function HomePage({ myQuestionsOnly = false }) {
                 </div>
 
                 <div className="modal-form-group">
-                  <label htmlFor="modal-area">Kigali Area</label>
+                  <label htmlFor="modal-area">{t("askArea")}</label>
                   <select
                     id="modal-area"
                     value={questionArea}
@@ -660,6 +687,19 @@ function HomePage({ myQuestionsOnly = false }) {
                   >
                     {KIGALI_AREAS.map((a) => (
                       <option key={a} value={a}>{a}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="modal-form-group">
+                  <label htmlFor="modal-language">{t("askLanguage")}</label>
+                  <select
+                    id="modal-language"
+                    value={questionLanguage}
+                    onChange={(e) => setQuestionLanguage(e.target.value)}
+                  >
+                    {LANGUAGES.map((l) => (
+                      <option key={l} value={l}>{l}</option>
                     ))}
                   </select>
                 </div>
@@ -672,13 +712,13 @@ function HomePage({ myQuestionsOnly = false }) {
                     checked={offersAllowed}
                     onChange={(e) => setOffersAllowed(e.target.checked)}
                   />
-                  <span>Allow verified vendors to send quotes (uncheck for "Advice only")</span>
+                  <span>{t("askVendorQuotes")}</span>
                 </label>
               </div>
 
               {!token && (
                 <p style={{ fontSize: "13px", color: "#b45309", background: "#fef3c7", padding: "8px 12px", borderRadius: "8px" }}>
-                  Please <a href="/login" style={{ color: "#92400e", fontWeight: "bold" }}>log in</a> first to ask a question.
+                  {t("askLoginNotice")}
                 </p>
               )}
 
@@ -688,14 +728,14 @@ function HomePage({ myQuestionsOnly = false }) {
                   className="modal-cancel-btn"
                   onClick={() => setShowAskModal(false)}
                 >
-                  Cancel
+                  {t("askCancel")}
                 </button>
                 <button
                   type="submit"
                   className="modal-submit-btn"
                   disabled={loading}
                 >
-                  {loading ? "Posting..." : "Ask Question"}
+                  {loading ? t("askPosting") : t("askPostBtn")}
                 </button>
               </div>
             </form>
@@ -760,6 +800,7 @@ function VendorRatingForm({ offerId, onSubmit, submitting }) {
 }
 
 function QuestionCard({ question, onQuestionChanged }) {
+  const { t } = useLanguage();
   const [answers, setAnswers] = useState([]);
   const [answerText, setAnswerText] = useState("");
   const [showAnswers, setShowAnswers] = useState(false);
@@ -1131,16 +1172,16 @@ function QuestionCard({ question, onQuestionChanged }) {
       {/* Top Meta Bar */}
       <div className="card-top-meta">
         <span className="card-category-pill">
-          {localQuestion.category || "General"}
+          {localQuestion.category || t("cardGeneral")}
         </span>
         <span className="card-location-time">
-          📍 {localQuestion.area || "Kigali-wide"} · {timeAgo(localQuestion.created_at)}
+          📍 {localQuestion.area || t("cardKigaliWide")} · {timeAgo(localQuestion.created_at)}
         </span>
         {(localQuestion.status === "Resolved" || localQuestion.status === "resolved") && (
-          <span className="card-status-badge badge-resolved">Resolved</span>
+          <span className="card-status-badge badge-resolved">{t("cardResolved")}</span>
         )}
         {!localQuestion.offers_allowed && (
-          <span className="card-status-badge badge-advice-only">Advice only</span>
+          <span className="card-status-badge badge-advice-only">{t("cardAdviceOnly")}</span>
         )}
       </div>
 
@@ -1168,16 +1209,16 @@ function QuestionCard({ question, onQuestionChanged }) {
               cursor: "pointer",
             }}
           >
-            ✏️ Edit
+            {t("cardEditBtn")}
           </button>
-          <span style={{ fontSize: 12, color: "#888" }}>You asked this</span>
+          <span style={{ fontSize: 12, color: "#888" }}>{t("cardYouAskedThis")}</span>
         </div>
       )}
 
       {/* Answers summary row */}
       <div className="card-answers-summary-row">
         <span className="card-answers-count">
-          {getAnswerSummary(localQuestion)}
+          {getAnswerSummary(localQuestion, t)}
         </span>
         <button
           type="button"
@@ -1187,7 +1228,7 @@ function QuestionCard({ question, onQuestionChanged }) {
             toggleAnswers();
           }}
         >
-          {showAnswers ? "▲ Hide answers" : "▼ View answers & reply"}
+          {showAnswers ? t("cardHideAnswers") : t("cardViewAnswers")}
         </button>
       </div>
 
@@ -1573,12 +1614,12 @@ function QuestionCard({ question, onQuestionChanged }) {
 
                   <div className="answer-actions">
                     <button onClick={() => upvoteAnswer(item.id)}>
-                      👍 Upvote ({item.upvotes})
+                      {t("upvoteBtn")} ({item.upvotes})
                     </button>
 
                     {item.can_mark_best && !item.is_best && (
                       <button onClick={() => markBestAnswer(item.id)}>
-                        ⭐ Best Answer
+                        {t("markBestBtn")}
                       </button>
                     )}
                   </div>
@@ -1589,13 +1630,13 @@ function QuestionCard({ question, onQuestionChanged }) {
             <div className="answer-form">
               <textarea
                 placeholder={
-                  token ? "Share your answer..." : "Login to answer..."
+                  token ? t("addAnswerPlaceholderLoggedIn") : t("addAnswerPlaceholderLoggedOut")
                 }
                 value={answerText}
                 onChange={(e) => setAnswerText(e.target.value)}
               />
 
-              <button onClick={submitAnswer}>Add Answer</button>
+              <button onClick={submitAnswer}>{t("addAnswerBtn")}</button>
             </div>
 
             {answerMessage && (

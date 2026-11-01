@@ -1,7 +1,9 @@
 import { useEffect, useState, useRef } from "react";
 import { API_BASE } from "./config";
+import { useLanguage } from "./LanguageContext";
 
 export default function Navbar() {
+  const { lang, setLang, t } = useLanguage();
   const [profile, setProfile] = useState(null);
   const [userPoints, setUserPoints] = useState(12);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
@@ -103,25 +105,65 @@ export default function Navbar() {
             className="nav-link"
             onClick={handleQuestionsClick}
           >
-            Questions
+            {t("navQuestions")}
           </a>
 
           <a href="/prices" className="nav-link">
-            Prices
+            {t("navPrices")}
           </a>
 
           <a href="/vendors" className="nav-link">
-            Vendors
+            {t("navVendors")}
           </a>
 
           <a href="/for-vendors" className="nav-link">
-            For vendors
+            {t("navForVendors")}
           </a>
         </div>
       </div>
 
-      {/* RIGHT SIDE: [Profile Dropdown ▾] | Ask (or Login if logged out) */}
+      {/* RIGHT SIDE: [Language Toggle] | [Profile Dropdown ▾] | Ask (or Login if logged out) */}
       <div className="nav-links">
+        {/* Language selector toggle */}
+        <div className="nav-lang-toggle" style={{ display: "inline-flex", alignItems: "center", background: "#f1ede6", borderRadius: "20px", padding: "2px", border: "1px solid #e2dbcf", marginRight: "6px" }}>
+          <button
+            type="button"
+            onClick={() => setLang("English")}
+            style={{
+              border: "none",
+              borderRadius: "16px",
+              padding: "4px 9px",
+              fontSize: "12px",
+              fontWeight: 600,
+              cursor: "pointer",
+              background: lang === "English" ? "#065f46" : "transparent",
+              color: lang === "English" ? "#ffffff" : "#4b5563",
+              transition: "all 0.15s ease",
+            }}
+            title="English"
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            onClick={() => setLang("Kinyarwanda")}
+            style={{
+              border: "none",
+              borderRadius: "16px",
+              padding: "4px 9px",
+              fontSize: "12px",
+              fontWeight: 600,
+              cursor: "pointer",
+              background: lang === "Kinyarwanda" ? "#065f46" : "transparent",
+              color: lang === "Kinyarwanda" ? "#ffffff" : "#4b5563",
+              transition: "all 0.15s ease",
+            }}
+            title="Ikinyarwanda"
+          >
+            RW
+          </button>
+        </div>
+
         {token ? (
           <>
             <div className="nav-profile-dropdown" ref={dropdownRef}>
@@ -149,28 +191,32 @@ export default function Navbar() {
                 <div className="nav-dropdown-menu">
                   <div className="nav-dropdown-header">
                     <span className="nav-dropdown-user-label">
-                      Signed in as {isModerator && <span style={{ color: "#7c3aed", fontWeight: 800 }}>• ADMIN</span>}
+                      {t("navSignedInAs")} {isModerator && <span style={{ color: "#7c3aed", fontWeight: 800 }}>• ADMIN</span>}
                     </span>
                     <strong className="nav-dropdown-username">
                       {username || "User"}
                     </strong>
                     <span className="nav-dropdown-points" style={{ fontSize: 12, color: "var(--brand-green)", fontWeight: 600, marginTop: 2 }}>
-                      {points} community pts
+                      {points} {t("navCommunityPts")}
                     </span>
                   </div>
                   <div className="nav-dropdown-divider" />
 
                   <a href="/profile" className="nav-dropdown-item">
-                    👤 My Profile
+                    {t("navProfile")}
+                  </a>
+
+                  <a href="/my-questions" className="nav-dropdown-item">
+                    {t("navMyQuestions")}
                   </a>
 
                   <a href="/my-answers" className="nav-dropdown-item">
-                    💬 My Answers
+                    {t("navMyAnswers")}
                   </a>
 
                   {isVendor && (
                     <a href="/vendor-dashboard" className="nav-dropdown-item">
-                      🏪 Vendor Dashboard
+                      {t("navVendorDashboard")}
                     </a>
                   )}
 
@@ -182,7 +228,7 @@ export default function Navbar() {
                         className="nav-dropdown-item"
                         style={{ color: "#22c55e", fontWeight: 800 }}
                       >
-                        📊 Admin Dashboard
+                        {t("navAdminDashboard")}
                       </a>
                     </>
                   )}
@@ -196,7 +242,7 @@ export default function Navbar() {
                       logout();
                     }}
                   >
-                    Logout
+                    {t("navLogout")}
                   </button>
                 </div>
               )}
@@ -207,12 +253,12 @@ export default function Navbar() {
               className="nav-ask-btn"
               onClick={handleAskClick}
             >
-              Ask
+              {t("navAsk")}
             </button>
           </>
         ) : (
           <a href="/login" className="nav-login-btn">
-            Login
+            {t("navLogin")}
           </a>
         )}
       </div>
