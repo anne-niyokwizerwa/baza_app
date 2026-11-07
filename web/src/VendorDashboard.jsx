@@ -766,19 +766,43 @@ function BillingBanner() {
           Reactivate plan
         </button>
       ) : (
-        <button
-          onClick={handleCancel}
-          style={{
-            background: "transparent",
-            border: "none",
-            color: "#991b1b",
-            textDecoration: "underline",
-            fontSize: 12,
-            cursor: "pointer",
-          }}
-        >
-          Cancel plan
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <button
+            onClick={() => setShowPay(true)}
+            style={{
+              background: "#166534",
+              color: "#fff",
+              border: "none",
+              borderRadius: 50,
+              padding: "6px 14px",
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            Upgrade / Renew
+          </button>
+          <button
+            onClick={handleCancel}
+            style={{
+              background: "transparent",
+              border: "none",
+              color: "#991b1b",
+              textDecoration: "underline",
+              fontSize: 12,
+              cursor: "pointer",
+            }}
+          >
+            Cancel plan
+          </button>
+        </div>
+      )}
+      {showPay && (
+        <PaymentModal
+          currentPlan={billing.plan}
+          onClose={() => setShowPay(false)}
+          onSuccess={loadBilling}
+        />
       )}
     </div>
   );

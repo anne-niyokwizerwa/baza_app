@@ -35,9 +35,15 @@ from .views import (
     verify_vendor,
     follow_ups,
     price_library,
+    price_insights,
+    check_fair_price,
+    submit_price_point,
+    helper_leaderboard,
     vendor_matching_questions,
     vendor_send_offer,
     vendor_payments,
+    momo_initiate_payment,
+    momo_verify_or_confirm,
     vendor_billing_status,
     moderator_payment_list,
     moderator_review_payment,
@@ -361,6 +367,10 @@ urlpatterns = [
     
     path("follow-ups/", follow_ups),
     path("prices/", price_library),
+    path("prices/insights/", price_insights),
+    path("prices/check-fairness/", check_fair_price),
+    path("prices/submit/", submit_price_point),
+    path("leaderboard/", helper_leaderboard),
     path("my-answers/", my_answers),
 
     # AUTH & PASSWORD RESET
@@ -379,6 +389,8 @@ urlpatterns = [
     path("vendor/questions/", vendor_matching_questions),
     path("vendor/questions/<int:question_id>/offers/", vendor_send_offer),
     path("vendor/payments/", vendor_payments),
+    path("vendor/payments/momo/initiate/", momo_initiate_payment),
+    path("vendor/payments/momo/<int:payment_id>/verify/", momo_verify_or_confirm),
     path("vendor/billing/", vendor_billing_status),
     path("vendor/stats/", vendor_stats),
     

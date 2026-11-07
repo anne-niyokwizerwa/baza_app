@@ -6,6 +6,7 @@ import MyAnswers from "./MyAnswers";
 import ResetPassword from "./ResetPassword";
 import Navbar from "./Navbar";
 import "./App.css";
+import "./enhancements.css";
 
 import Register from "./Register";
 import Login from "./Login";
@@ -1602,9 +1603,12 @@ function QuestionCard({ question, onQuestionChanged }) {
                         </div>
                       )}
 
-                      <div className="helper-points">
-                        🏆 {item.points} points
-                      </div>
+                      {/* Helper points visible only to the author */}
+                      {item.username && item.username === (userProfile?.username || storedUsername) && (
+                        <div className="helper-points" title="Only you see your points">
+                          🏆 {item.points} your points
+                        </div>
+                      )}
                     </div>
                   )}
 

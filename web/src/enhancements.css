@@ -1,0 +1,276 @@
+/* Theme Variables */
+:root {
+  --bg-page: #faf7f2;
+  --bg-card: #ffffff;
+  --bg-card-subtle: #f8fafc;
+  --text-main: #0f291e;
+  --text-muted: #64748b;
+  --brand-green: #065f46;
+  --brand-green-hover: #044e39;
+  --brand-orange: #e07a38;
+  --brand-orange-hover: #c8682a;
+  --border-light: #efeae1;
+  --toggle-bg: #f1ede6;
+  --toggle-border: #e2dbcf;
+  --input-bg: #ffffff;
+  --input-border: #dcd6cb;
+  --modal-bg: #ffffff;
+  --dropdown-bg: #ffffff;
+  --dropdown-border: #eeeeee;
+  --pill-active-bg: #065f46;
+  --pill-active-text: #ffffff;
+  --pill-inactive-bg: #ffffff;
+  --pill-inactive-border: #ebe5dc;
+  --pill-inactive-text: #0f291e;
+  --badge-prices-bg: #d1fae5;
+  --badge-prices-text: #065f46;
+  --badge-resolved-bg: #0f766e;
+  --badge-advice-bg: #f1f5f9;
+  --badge-advice-text: #475569;
+  --badge-points-bg: #fdeddc;
+  --badge-points-text: #9a3412;
+}
+
+[data-theme="dark"],
+.dark-theme {
+  --bg-page: #0f172a;
+  --bg-card: #1e293b;
+  --bg-card-subtle: #182234;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --brand-green: #10b981;
+  --brand-green-hover: #059669;
+  --brand-orange: #f97316;
+  --brand-orange-hover: #ea580c;
+  --border-light: #334155;
+  --toggle-bg: #1e293b;
+  --toggle-border: #475569;
+  --input-bg: #0f172a;
+  --input-border: #475569;
+  --modal-bg: #1e293b;
+  --dropdown-bg: #1e293b;
+  --dropdown-border: #334155;
+  --pill-active-bg: #10b981;
+  --pill-active-text: #042f2e;
+  --pill-inactive-bg: #1e293b;
+  --pill-inactive-border: #334155;
+  --pill-inactive-text: #cbd5e1;
+  --badge-prices-bg: rgba(16, 185, 129, 0.2);
+  --badge-prices-text: #34d399;
+  --badge-resolved-bg: #059669;
+  --badge-advice-bg: #334155;
+  --badge-advice-text: #cbd5e1;
+  --badge-points-bg: rgba(249, 115, 22, 0.2);
+  --badge-points-text: #fdba74;
+}
+
+/* Dark Mode Global Overrides */
+[data-theme="dark"] body,
+body.dark-theme {
+  background: var(--bg-page);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .navbar {
+  background: rgba(15, 23, 42, 0.95);
+  border-bottom: 1px solid var(--border-light);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .logo {
+  color: var(--brand-green);
+}
+
+[data-theme="dark"] .nav-link {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .nav-link:hover {
+  color: var(--brand-green);
+}
+
+[data-theme="dark"] .nav-profile-trigger {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .nav-profile-trigger:hover {
+  background: #273549;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .nav-dropdown-menu {
+  background: #1e293b;
+  border: 1px solid #334155;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="dark"] .nav-dropdown-item {
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .nav-dropdown-item:hover {
+  background: #273549;
+}
+
+[data-theme="dark"] .nav-dropdown-divider {
+  background: #334155;
+}
+
+[data-theme="dark"] .nav-dropdown-username {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .nav-dropdown-user-label {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .theme-toggle-btn:hover {
+  transform: scale(1.08);
+  border-color: var(--brand-orange) !important;
+}
+
+/* Question Cards & Feeds */
+[data-theme="dark"] .question-card.baza-card,
+[data-theme="dark"] .question-card {
+  background: var(--bg-card);
+  border-color: var(--border-light);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="dark"] .question-card.baza-card:hover {
+  border-color: #475569;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .card-question-title {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .questions-section-header h2 {
+  color: #34d399;
+}
+
+[data-theme="dark"] .hero-banner {
+  background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .hero-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .hero-subtitle {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .search-bar {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .search-bar input {
+  background: transparent;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .search-inline-box input {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #334155;
+}
+
+/* Modals & Forms */
+[data-theme="dark"] .modal-content,
+[data-theme="dark"] .ask-modal,
+[data-theme="dark"] .modal-overlay .baza-card,
+[data-theme="dark"] .auth-card {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #334155;
+}
+
+[data-theme="dark"] input,
+[data-theme="dark"] textarea,
+[data-theme="dark"] select {
+  background-color: #0f172a;
+  color: #f8fafc;
+  border-color: #334155;
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: #64748b;
+}
+
+[data-theme="dark"] .auth-page {
+  background: #0b1120;
+}
+
+[data-theme="dark"] .auth-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .auth-link {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .auth-link a {
+  color: #34d399;
+}
+
+[data-theme="dark"] .google-btn {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: #475569 !important;
+}
+
+/* Answer items, chats, cards */
+[data-theme="dark"] .answer-item,
+[data-theme="dark"] .answer-card {
+  background: #182234;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .answer-author {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .answer-content {
+  color: #e2e8f0;
+}
+
+/* Prices & Vendors */
+[data-theme="dark"] .price-library-container,
+[data-theme="dark"] .vendor-page-container {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .price-card,
+[data-theme="dark"] .vendor-card,
+[data-theme="dark"] .public-catalog-card {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .public-catalog-card-header h3 {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .public-catalog-card p {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .price-insights-box,
+[data-theme="dark"] .fair-price-checker-box {
+  background: #182234;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .footer {
+  background: #0b1120;
+  border-top-color: #334155;
+  color: #94a3b8;
+}

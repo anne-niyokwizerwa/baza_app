@@ -104,6 +104,7 @@ class Question(models.Model):
         default=STATUS_OPEN,
     )
     offers_allowed = models.BooleanField(default=True)
+    ai_suggestion = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

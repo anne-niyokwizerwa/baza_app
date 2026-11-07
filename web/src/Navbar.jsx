@@ -1,9 +1,11 @@
 import { useEffect, useState, useRef } from "react";
 import { API_BASE } from "./config";
 import { useLanguage } from "./LanguageContext";
+import { useTheme } from "./ThemeContext";
 
 export default function Navbar() {
   const { lang, setLang, t } = useLanguage();
+  const { theme, toggleTheme, isDark } = useTheme();
   const [profile, setProfile] = useState(null);
   const [userPoints, setUserPoints] = useState(12);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
@@ -125,7 +127,7 @@ export default function Navbar() {
       {/* RIGHT SIDE: [Language Toggle] | [Profile Dropdown ▾] | Ask (or Login if logged out) */}
       <div className="nav-links">
         {/* Language selector toggle */}
-        <div className="nav-lang-toggle" style={{ display: "inline-flex", alignItems: "center", background: "#f1ede6", borderRadius: "20px", padding: "2px", border: "1px solid #e2dbcf", marginRight: "6px" }}>
+        <div className="nav-lang-toggle" style={{ display: "inline-flex", alignItems: "center", background: "var(--toggle-bg, #f1ede6)", borderRadius: "20px", padding: "2px", border: "1px solid var(--toggle-border, #e2dbcf)", marginRight: "6px" }}>
           <button
             type="button"
             onClick={() => setLang("English")}
@@ -137,7 +139,7 @@ export default function Navbar() {
               fontWeight: 600,
               cursor: "pointer",
               background: lang === "English" ? "#065f46" : "transparent",
-              color: lang === "English" ? "#ffffff" : "#4b5563",
+              color: lang === "English" ? "#ffffff" : "var(--text-muted, #4b5563)",
               transition: "all 0.15s ease",
             }}
             title="English"
@@ -155,7 +157,7 @@ export default function Navbar() {
               fontWeight: 600,
               cursor: "pointer",
               background: lang === "Kinyarwanda" ? "#065f46" : "transparent",
-              color: lang === "Kinyarwanda" ? "#ffffff" : "#4b5563",
+              color: lang === "Kinyarwanda" ? "#ffffff" : "var(--text-muted, #4b5563)",
               transition: "all 0.15s ease",
             }}
             title="Ikinyarwanda"
@@ -163,6 +165,37 @@ export default function Navbar() {
             RW
           </button>
         </div>
+
+        {/* Theme Toggle Button (Sun for Light / Moon for Dark) */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="theme-toggle-btn"
+          aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+          title={isDark ? "Light mode (Sun)" : "Dark mode (Moon)"}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: "36px",
+            height: "36px",
+            borderRadius: "50%",
+            border: "1px solid var(--border-light, #e2dbcf)",
+            background: "var(--toggle-bg, #f1ede6)",
+            color: "var(--text-main, #0f291e)",
+            cursor: "pointer",
+            fontSize: "17px",
+            transition: "all 0.2s ease",
+            padding: 0,
+            marginRight: "6px"
+          }}
+        >
+          {isDark ? (
+            <span role="img" aria-label="Sun">☀️</span>
+          ) : (
+            <span role="img" aria-label="Moon">🌙</span>
+          )}
+        </button>
 
         {token ? (
           <>

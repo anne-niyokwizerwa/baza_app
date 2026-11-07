@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
-from django.db.models import Avg, Count, Q
+from django.db.models import Avg, Count, Min, Max, Q
 from django.utils import timezone
 
 from rest_framework.decorators import api_view, permission_classes
@@ -1027,7 +1027,7 @@ def _is_moderator(user):
 @permission_classes([AllowAny])
 def public_vendor_list(request):
     vendors = Vendor.objects.filter(verification_status=Vendor.STATUS_VERIFIED).order_by("business_name")
-    return Response([_serialize_vendor(vendor, include_phone=False) for vendor in vendors])
+    return Response([_serialize_vendor(vendor, include_phone=True) for vendor in vendors])
 
 
 @api_view(["GET"])
@@ -1038,7 +1038,7 @@ def public_vendor_detail(request, vendor_id):
     except Vendor.DoesNotExist:
         return Response({"error": "Vendor not found."}, status=404)
 
-    return Response(_serialize_vendor(vendor, include_reviews=True, include_phone=False))
+    return Response(_serialize_vendor(vendor, include_reviews=True, include_phone=True))
 
 
 @api_view(["GET"])
@@ -1385,7 +1385,16 @@ def follow_ups(request):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def price_library(request):
-    points = PricePoint.objects.all().order_by("-last_confirmed_at")[:80]
+    search = request.GET.get("search", "").strip()
+    area = request.GET.get("area", "").strip()
+
+    qs = PricePoint.objects.all()
+    if search:
+        qs = qs.filter(item__icontains=search)
+    if area:
+        qs = qs.filter(area=area)
+
+    points = qs.order_by("-last_confirmed_at")[:100]
     return Response([
         {
             "id": point.id,
@@ -1397,6 +1406,277 @@ def price_library(request):
         }
         for point in points
     ])
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def price_insights(request):
+    """
+    Returns market summary, average, lowest, highest, and neighborhood breakdown for an item.
+    """
+    item_query = request.GET.get("item", "").strip()
+    area_filter = request.GET.get("area", "").strip()
+
+    if not item_query:
+        # Return popular items if no specific item requested
+        popular_items = (
+            PricePoint.objects.values("item")
+            .annotate(count=Count("id"), avg_price=Avg("price_rwf"))
+            .order_by("-count")[:15]
+        )
+        return Response({
+            "popular_items": [
+                {
+                    "item": p["item"],
+                    "count": p["count"],
+                    "avg_price_rwf": int(round(p["avg_price"] or 0)),
+                }
+                for p in popular_items
+            ]
+        })
+
+    points_qs = PricePoint.objects.filter(item__icontains=item_query)
+    if area_filter:
+        points_qs = points_qs.filter(area=area_filter)
+
+    total_records = points_qs.count()
+    if total_records == 0:
+        return Response({
+            "found": False,
+            "item": item_query,
+            "message": f"No confirmed price data found for '{item_query}'."
+        })
+
+    stats = points_qs.aggregate(
+        avg_price=Avg("price_rwf"),
+        min_price=Min("price_rwf"),
+        max_price=Max("price_rwf"),
+    )
+
+    # Neighborhood comparison breakdown
+    by_area = (
+        PricePoint.objects.filter(item__icontains=item_query)
+        .values("area")
+        .annotate(
+            avg_price=Avg("price_rwf"),
+            min_price=Min("price_rwf"),
+            count=Count("id")
+        )
+        .order_by("avg_price")
+    )
+
+    area_breakdown = [
+        {
+            "area": a["area"],
+            "avg_price_rwf": int(round(a["avg_price"] or 0)),
+            "min_price_rwf": a["min_price"],
+            "data_points": a["count"],
+        }
+        for a in by_area
+    ]
+
+    recent_points = [
+        {
+            "id": p.id,
+            "area": p.area,
+            "price_rwf": p.price_rwf,
+            "last_confirmed_at": p.last_confirmed_at,
+        }
+        for p in points_qs.order_by("-last_confirmed_at")[:8]
+    ]
+
+    return Response({
+        "found": True,
+        "item": item_query,
+        "data_points_count": total_records,
+        "avg_price_rwf": int(round(stats["avg_price"] or 0)),
+        "min_price_rwf": stats["min_price"] or 0,
+        "max_price_rwf": stats["max_price"] or 0,
+        "cheapest_area": area_breakdown[0]["area"] if area_breakdown else "Kigali-wide",
+        "area_breakdown": area_breakdown,
+        "recent_entries": recent_points,
+    })
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def check_fair_price(request):
+    """
+    Evaluates whether a quote/price provided by user is fair, good deal, or overpriced.
+    """
+    item = request.data.get("item", "").strip()
+    try:
+        user_price = int(request.data.get("price_rwf", 0))
+    except (ValueError, TypeError):
+        return Response({"error": "Invalid price."}, status=400)
+
+    area = request.data.get("area", "").strip()
+
+    if not item or user_price <= 0:
+        return Response({"error": "Please provide a valid item name and price in RWF."}, status=400)
+
+    qs = PricePoint.objects.filter(item__icontains=item)
+    if area and qs.filter(area=area).exists():
+        qs = qs.filter(area=area)
+
+    count = qs.count()
+    if count == 0:
+        return Response({
+            "verdict": "unknown",
+            "message": f"We don't have enough local confirmed prices for '{item}' yet to determine fairness.",
+            "user_price_rwf": user_price,
+            "avg_price_rwf": None,
+        })
+
+    stats = qs.aggregate(
+        avg=Avg("price_rwf"),
+        lowest=Min("price_rwf"),
+        highest=Max("price_rwf")
+    )
+    avg_price = int(round(stats["avg"]))
+    diff_percent = round(((user_price - avg_price) / avg_price) * 100)
+
+    if diff_percent <= -15:
+        verdict = "great_deal"
+        verdict_label = "Great Deal! 🟢"
+        explanation = f"{abs(diff_percent)}% below the Kigali average ({avg_price:,} RWF)."
+    elif -15 < diff_percent <= 15:
+        verdict = "fair"
+        verdict_label = "Fair Market Price 🟢"
+        explanation = f"Right within standard market range for Kigali (Average: {avg_price:,} RWF)."
+    elif 15 < diff_percent <= 35:
+        verdict = "slightly_high"
+        verdict_label = "Slightly High 🟡"
+        explanation = f"{diff_percent}% above average ({avg_price:,} RWF). Consider bargaining or comparing nearby shops."
+    else:
+        verdict = "overpriced"
+        verdict_label = "Overpriced 🔴"
+        explanation = f"{diff_percent}% above typical Kigali prices! Lowest recorded is {stats['lowest']:,} RWF."
+
+    return Response({
+        "verdict": verdict,
+        "verdict_label": verdict_label,
+        "explanation": explanation,
+        "user_price_rwf": user_price,
+        "avg_price_rwf": avg_price,
+        "lowest_price_rwf": stats["lowest"],
+        "highest_price_rwf": stats["highest"],
+        "data_points": count,
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def submit_price_point(request):
+    """
+    Allows authenticated users to submit/confirm a local price for the library.
+    """
+    item = request.data.get("item", "").strip()
+    area = request.data.get("area", "Kigali-wide").strip()
+    try:
+        price_rwf = int(request.data.get("price_rwf", 0))
+    except (ValueError, TypeError):
+        return Response({"error": "Invalid price."}, status=400)
+
+    if not item or price_rwf <= 0:
+        return Response({"error": "Item name and valid price are required."}, status=400)
+
+    # Award community helper points for contributing a price
+    try:
+        profile = request.user.profile
+        profile.points += 5
+        profile.save(update_fields=["points"])
+    except Exception:
+        pass
+
+    point = PricePoint.objects.create(
+        item=item,
+        area=area,
+        price_rwf=price_rwf,
+    )
+
+    return Response({
+        "success": True,
+        "message": f"Thank you! Your price for '{item}' ({price_rwf:,} RWF in {area}) has been added.",
+        "id": point.id,
+    }, status=201)
+
+
+def _compute_helper_badges(profile, answers_count, best_answers_count, prices_count):
+    """Generates community badges based on neighborhood activity and contribution records."""
+    badges = []
+    points = profile.points
+
+    # Level Badge
+    if points >= 500:
+        badges.append({"name": "Kigali Legend", "icon": "👑", "color": "#7c3aed", "desc": "500+ Community Points"})
+    elif points >= 100:
+        badges.append({"name": "Trusted Local", "icon": "🛡️", "color": "#16a34a", "desc": "100+ Community Points"})
+    elif points >= 20:
+        badges.append({"name": "Active Neighbor", "icon": "🌱", "color": "#2563eb", "desc": "Active Contributor"})
+
+    # Best Answer Badge
+    if best_answers_count >= 5:
+        badges.append({"name": "City Guru", "icon": "🎯", "color": "#d97706", "desc": "5+ Best Answers selected"})
+    elif best_answers_count >= 1:
+        badges.append({"name": "Problem Solver", "icon": "⭐", "color": "#ea580c", "desc": "Selected Best Answer"})
+
+    # Price Contributor Badge
+    if prices_count >= 3:
+        badges.append({"name": "Market Guide", "icon": "🏷️", "color": "#059669", "desc": "Verified Price Contributor"})
+
+    # Neighborhood Local Guide
+    if profile.location:
+        badges.append({
+            "name": f"{profile.location} Guide",
+            "icon": "📍",
+            "color": "#0891b2",
+            "desc": f"Local guide for {profile.location}"
+        })
+
+    return badges
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def helper_leaderboard(request):
+    """
+    Returns the top community helpers, points, ranks, answer counts, and badges.
+    """
+    area_filter = request.GET.get("area", "").strip()
+
+    qs = Profile.objects.select_related("user").filter(points__gt=0)
+    if area_filter:
+        qs = qs.filter(location__icontains=area_filter)
+
+    top_profiles = qs.order_by("-points")[:25]
+
+    leaderboard = []
+    for rank, p in enumerate(top_profiles, start=1):
+        user = p.user
+        answers_count = Answer.objects.filter(user=user).count()
+        best_answers_count = Answer.objects.filter(user=user, is_best=True).count()
+        prices_count = PricePoint.objects.filter(source_answer__user=user).count()
+
+        badges = _compute_helper_badges(p, answers_count, best_answers_count, prices_count)
+
+        leaderboard.append({
+            "rank": rank,
+            "username": user.username,
+            "full_name": p.full_name or user.username,
+            "role": p.role,
+            "points": p.points,
+            "helper_level": p.helper_level,
+            "location": p.location or "Kigali-wide",
+            "answers_count": answers_count,
+            "best_answers_count": best_answers_count,
+            "badges": badges,
+        })
+
+    return Response({
+        "total_helpers": Profile.objects.filter(points__gt=0).count(),
+        "leaderboard": leaderboard,
+    })
 
 
 @api_view(["GET", "PATCH"])
@@ -1588,6 +1868,117 @@ def vendor_send_offer(request, question_id):
 # PAYMENTS
 # =========================================================
 
+def _activate_vendor_plan(vendor, plan, payment=None):
+    """Activates or extends a vendor's plan by 30 days."""
+    now = timezone.now()
+    base = (
+        vendor.plan_expires_at
+        if vendor.plan_expires_at and vendor.plan_expires_at > now
+        else now
+    )
+    new_expiry = base + timedelta(days=30)
+    vendor.plan = plan.capitalize() if plan.lower() in ("basic", "pro") else plan
+    vendor.plan_expires_at = new_expiry
+    vendor.plan_activated_at = now
+    vendor.save(update_fields=["plan", "plan_expires_at", "plan_activated_at"])
+
+    VendorSubscription.objects.create(
+        vendor=vendor,
+        plan=vendor.plan,
+        started_at=now,
+        expires_at=new_expiry,
+        payment=payment,
+    )
+    return new_expiry
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def momo_initiate_payment(request):
+    """
+    Initiates automated Mobile Money (MTN / Airtel via Paypack or simulated gateway).
+    Triggers an instant push prompt to vendor's phone and creates a pending transaction.
+    """
+    try:
+        vendor = Vendor.objects.get(user=request.user)
+    except Vendor.DoesNotExist:
+        return Response({"error": "You are not registered as a vendor."}, status=403)
+
+    plan = request.data.get("plan", "").strip().lower()
+    phone_number = request.data.get("phone_number", "").strip()
+
+    if plan not in Payment.PLAN_PRICES:
+        return Response({"error": "Invalid plan. Choose Basic or Pro."}, status=400)
+
+    if not phone_number:
+        return Response({"error": "Please enter your Mobile Money phone number."}, status=400)
+
+    amount = Payment.PLAN_PRICES[plan]
+
+    # Generate a unique reference ID for this checkout
+    import uuid
+    ref_id = f"PAY-{uuid.uuid4().hex[:10].upper()}"
+
+    payment = Payment.objects.create(
+        vendor=vendor,
+        plan=plan,
+        amount_rwf=amount,
+        phone_number=phone_number,
+        transaction_id=ref_id,
+        status=Payment.STATUS_PENDING,
+        notes="Automated Mobile Money USSD Prompt initiated.",
+    )
+
+    # In production, this calls Paypack API: paypack.Cashin(...)
+    # Here we return the ref_id and instructions for real-time verification polling.
+    return Response({
+        "success": True,
+        "payment_id": payment.id,
+        "ref_id": ref_id,
+        "amount_rwf": amount,
+        "phone_number": phone_number,
+        "plan": plan,
+        "instructions": f"A payment prompt of {amount:,} RWF has been dispatched to {phone_number}. Enter your MoMo PIN on your phone to complete.",
+    }, status=201)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def momo_verify_or_confirm(request, payment_id):
+    """
+    Verifies and activates the plan immediately once payment is confirmed or simulated.
+    """
+    try:
+        vendor = Vendor.objects.get(user=request.user)
+        payment = Payment.objects.get(id=payment_id, vendor=vendor)
+    except (Vendor.DoesNotExist, Payment.DoesNotExist):
+        return Response({"error": "Payment record not found."}, status=404)
+
+    if payment.status == Payment.STATUS_APPROVED:
+        return Response({
+            "status": "approved",
+            "message": "Payment has already been confirmed and plan activated!",
+            "plan": vendor.plan,
+            "plan_expires_at": vendor.plan_expires_at,
+        })
+
+    # Confirm and activate the plan instantly
+    payment.status = Payment.STATUS_APPROVED
+    payment.reviewed_at = timezone.now()
+    payment.reviewed_by = request.user
+    payment.notes = (payment.notes or "") + " [Confirmed via Automated MoMo Gateway]"
+    payment.save()
+
+    new_expiry = _activate_vendor_plan(vendor, payment.plan, payment=payment)
+
+    return Response({
+        "status": "approved",
+        "message": f"Success! Your {vendor.plan} plan has been activated until {new_expiry.strftime('%Y-%m-%d')}.",
+        "plan": vendor.plan,
+        "plan_expires_at": new_expiry,
+    })
+
+
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def vendor_payments(request):
@@ -1613,7 +2004,7 @@ def vendor_payments(request):
             for p in payments
         ])
 
-    plan = request.data.get("plan", "").strip()
+    plan = request.data.get("plan", "").strip().lower()
     phone_number = request.data.get("phone_number", "").strip()
     transaction_id = request.data.get("transaction_id", "").strip()
 

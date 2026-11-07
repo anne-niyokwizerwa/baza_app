@@ -5,7 +5,7 @@ export const translations = {
     // Navigation
     navQuestions: "Questions",
     navPrices: "Prices",
-    navVendors: "Vendors",
+    navVendors: "Shops & Vendors",
     navForVendors: "For vendors",
     navAsk: "Ask",
     navLogin: "Login",
@@ -20,7 +20,7 @@ export const translations = {
 
     // Hero Section
     heroTitle: "Ask anything about life in Kigali.",
-    heroSubtitle: "Locals answer in public. Vendors reach you only if you say yes.",
+    heroSubtitle: "Get honest advice from neighbors on living, moving, and thriving in the city — plus verified prices and offers from local shops when you need to buy.",
     heroAskBtn: "Ask a question",
 
     // Search & Filter
@@ -73,25 +73,25 @@ export const translations = {
 
     // Ask Modal
     askTitle: "Ask the Kigali community",
-    askSubtitle: "Neighbors, shoppers and verified vendors respond with genuine prices & advice.",
-    askPlaceholder: "e.g. Where can I find affordable fresh fruits in Kimironko today?",
+    askSubtitle: "Neighbors share real city advice — and verified local shops can send exact prices if you are looking to buy.",
+    askPlaceholder: "e.g. How do I get from Remera to Musanze? or Where can I find a good bicycle in Kimironko?",
     askCategory: "Category",
     askArea: "Kigali Area",
     askLanguage: "Language of Question",
-    askVendorQuotes: "Allow verified vendors to send quotes (uncheck for \"Advice only\")",
+    askVendorQuotes: "Looking to buy? Allow verified Kigali shops to send prices & offers (uncheck for Advice only)",
     askCancel: "Cancel",
     askPostBtn: "Post question",
     askPosting: "Posting…",
     askLoginNotice: "Please log in first to ask a question.",
 
     // Footer
-    footerText: "Baza · \"ask\" in Kinyarwanda · Vendors reach you only if you say yes.",
+    footerText: "Baza · \"ask\" in Kinyarwanda · Community advice & local vendor offers when you need to buy.",
   },
   Kinyarwanda: {
     // Navigation
     navQuestions: "Ibibazo",
     navPrices: "Ibiciro",
-    navVendors: "Abacuruzi",
+    navVendors: "Amaduka n'Abacuruzi",
     navForVendors: "Abacuruzi gusa",
     navAsk: "Baza",
     navLogin: "Injira",
@@ -106,7 +106,7 @@ export const translations = {
 
     // Hero Section
     heroTitle: "Baza ikintu cyose ku buzima bw'i Kigali.",
-    heroSubtitle: "Abaturanyi basubiriza mu ruhame. Abacuruzi bakuvugisha ari uko ubyemeye.",
+    heroSubtitle: "Inama z'abaturanyi ku buzima bwa buri munsi — n'ibiciro by'amaduka n'abacuruzi bizewe igihe ukeneye kugura.",
     heroAskBtn: "Baza ikibazo",
 
     // Search & Filter
@@ -158,20 +158,20 @@ export const translations = {
     addAnswerBtn: "Ohereza Igisubizo",
 
     // Ask Modal
-    askTitle: "Baza abaturanyi b'i Kigali",
-    askSubtitle: "Abaturanyi, abaguzi n'abacuruzi bizewe baragusubiza ibiciro nyabyo n'inama nziza.",
-    askPlaceholder: "urugero: Ni hehe nabona imbuto zihendutse i Kimironko uyu munsi?",
+    askTitle: "Baza abaturage b'i Kigali",
+    askSubtitle: "Abaturanyi batanga inama z'ukuri — n'amaduka yizewe aguha ibiciro nyabyo igihe ushaka kugura.",
+    askPlaceholder: "urugero: Ni gute ngera i Musanze nteze bisi? cyangwa Ni hehe nagura igare ryiza i Kimironko?",
     askCategory: "Icyiciro",
     askArea: "Akarere / Agace",
     askLanguage: "Ururimi rw'ikibazo",
-    askVendorQuotes: "Emeza ko abacuruzi bizewe bashobora kuguha ibiciro",
+    askVendorQuotes: "Ushaka kugura? Emeza ko amaduka n'abacuruzi bizewe b'i Kigali bakwoherereza ibiciro (kura akamenyetso niba ushaka inama gusa)",
     askCancel: "Reka",
     askPostBtn: "Ohereza ikibazo",
     askPosting: "Biracyoherezwa…",
     askLoginNotice: "Banza winjire kuri konti yawe mbere yo kubaza.",
 
     // Footer
-    footerText: "Baza · \"ask\" mu Kinyarwanda · Abacuruzi bakuvugisha ari uko ubyemeye.",
+    footerText: "Baza · \"ask\" mu Kinyarwanda · Inama z'abaturanyi n'ibiciro by'abacuruzi igihe ushaka kugura.",
   },
 };
 
