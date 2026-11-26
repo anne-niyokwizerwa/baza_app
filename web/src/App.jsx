@@ -746,9 +746,20 @@ function HomePage({ myQuestionsOnly = false }) {
 
       {/* FOOTER */}
       <footer className="baza-footer">
-        <p style={{ margin: 0 }}>
+        <p style={{ margin: "0 0 10px" }}>
           Baza · "ask" in Kinyarwanda · Vendors reach you only if you say yes.
         </p>
+        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 12, flexWrap: "wrap", fontSize: 13 }}>
+          <span>Need help or have questions?</span>
+          <a href="mailto:contact@bazaa.tech">
+            contact@bazaa.tech
+          </a>
+          <span style={{ color: "#cbd5e1" }}>·</span>
+          <span>Partnerships:</span>
+          <a href="mailto:partners@bazaa.tech">
+            partners@bazaa.tech
+          </a>
+        </div>
       </footer>
     </div>
   );

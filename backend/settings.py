@@ -183,5 +183,5 @@ EMAIL_USE_TLS = False
 EMAIL_TIMEOUT = 10
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "no-reply@baza.rw")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "Baza <contact@bazaa.tech>")
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://baza-app.vercel.app")

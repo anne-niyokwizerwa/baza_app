@@ -256,6 +256,10 @@ export default function ForVendors() {
           <a href="/vendors" style={{ color: "#1a6a3a", textDecoration: "none", fontWeight: 600 }}>
             Verified Vendors
           </a>
+          <span style={{ color: "#ccc" }}>·</span>
+          <a href="mailto:partners@bazaa.tech" style={{ color: "#1a6a3a", textDecoration: "none", fontWeight: 600 }}>
+            Partner with us: partners@bazaa.tech
+          </a>
         </div>
         <p style={{ margin: 0, fontSize: 13, color: "#888" }}>
           {new Date().getFullYear()} Baza · Kigali
