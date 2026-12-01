@@ -20,6 +20,7 @@ import ForVendors from "./ForVendors";
 import PublicVendors from "./PublicVendors";
 import ChatDrawer from "./ChatDrawer";
 import PriceLibrary from "./PriceLibrary";
+import InstallPrompt from "./InstallPrompt";
 
 import {
   API_BASE,
@@ -761,6 +762,9 @@ function HomePage({ myQuestionsOnly = false }) {
           </a>
         </div>
       </footer>
+
+      {/* PWA Install Banner */}
+      <InstallPrompt />
     </div>
   );
 }
