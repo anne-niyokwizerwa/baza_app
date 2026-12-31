@@ -97,7 +97,7 @@ export default function Navbar() {
       <div className="nav-left">
         <div className="nav-brand">
           <a href="/" className="logo">
-            Baza
+            Bazaa
           </a>
         </div>
 

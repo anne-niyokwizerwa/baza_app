@@ -23,8 +23,8 @@ function WhatsAppButton({ phone, businessName, productName, style }) {
   if (!waNumber) return null;
 
   const messageText = productName
-    ? `Hello ${businessName}, I found your ${productName} on Baza Rwanda. Is it still available?`
-    : `Hello ${businessName}, I found your store on Baza Rwanda and would like to inquire about your products/services.`;
+    ? `Hello ${businessName}, I found your ${productName} on Bazaa Rwanda. Is it still available?`
+    : `Hello ${businessName}, I found your store on Bazaa Rwanda and would like to inquire about your products/services.`;
 
   const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(messageText)}`;
 
@@ -99,7 +99,7 @@ function PublicVendors({ vendorId }) {
         }
       } catch {
         if (active) {
-          setMessage("Could not connect to the Baza server.");
+          setMessage("Could not connect to the Bazaa server.");
         }
       }
 
@@ -303,10 +303,10 @@ function PublicVendors({ vendorId }) {
     <main className="public-vendors-page">
       <header className="public-vendors-header">
         <div>
-          <p className="public-vendor-category">Baza Directory</p>
+          <p className="public-vendor-category">Bazaa Directory</p>
           <h1>Verified Kigali Vendors</h1>
         </div>
-        <p>Browse authentic local shops, technicians, and merchants verified by Baza.</p>
+        <p>Browse authentic local shops, technicians, and merchants verified by Bazaa.</p>
       </header>
 
       {/* Search and Filters */}

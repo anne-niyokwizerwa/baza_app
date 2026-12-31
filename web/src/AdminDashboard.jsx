@@ -410,7 +410,7 @@ export default function AdminDashboard() {
       <div style={{ background: "#000", minHeight: "100vh", color: "#fff", padding: 40, fontFamily: "sans-serif" }}>
         <h2 style={{ color: "#ef4444" }}>Access Denied</h2>
         <p>{errorMsg}</p>
-        <a href="/" style={{ color: "#22c55e", fontWeight: 700 }}>← Return to Baza Home</a>
+        <a href="/" style={{ color: "#22c55e", fontWeight: 700 }}>← Return to Bazaa Home</a>
       </div>
     );
   }
@@ -453,7 +453,7 @@ export default function AdminDashboard() {
             🏪
           </div>
           <div>
-            <div style={{ fontWeight: 800, fontSize: 17, letterSpacing: "-0.02em" }}>Baza Admin</div>
+            <div style={{ fontWeight: 800, fontSize: 17, letterSpacing: "-0.02em" }}>Bazaa Admin</div>
             <div style={{ fontSize: 12, color: "#888888" }}>Platform management</div>
           </div>
           <span

@@ -88,7 +88,7 @@ export default function EditQuestionModal({ question, onClose, onSaved }) {
                 setMessage(data.error || "Could not save.");
             }
         } catch {
-            setMessage("Could not connect to the Baza server.");
+            setMessage("Could not connect to the Bazaa server.");
         } finally {
             setSaving(false);
         }
@@ -116,7 +116,7 @@ export default function EditQuestionModal({ question, onClose, onSaved }) {
                 setMessage(data.error || "Could not delete.");
             }
         } catch {
-            setMessage("Could not connect to the Baza server.");
+            setMessage("Could not connect to the Bazaa server.");
         } finally {
             setDeleting(false);
         }

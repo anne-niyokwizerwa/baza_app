@@ -72,7 +72,7 @@ export function whatsappLink(phone, questionText) {
   const digits = (phone || "").replace(/\D/g, "");
   const number = digits.startsWith("0") ? `250${digits.slice(1)}` : digits;
   const text = encodeURIComponent(
-    `Hi, I'm contacting you from Baza about: ${questionText}`
+    `Hi, I'm contacting you from Bazaa about: ${questionText}`
   );
   return number ? `https://wa.me/${number}?text=${text}` : null;
 }

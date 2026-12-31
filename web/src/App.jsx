@@ -283,7 +283,7 @@ function HomePage({ myQuestionsOnly = false }) {
         setResponse(data.error || "Something went wrong.");
       }
     } catch {
-      setResponse("Could not connect to the Baza server.");
+      setResponse("Could not connect to the Bazaa server.");
     }
 
     setLoading(false);
@@ -748,7 +748,7 @@ function HomePage({ myQuestionsOnly = false }) {
       {/* FOOTER */}
       <footer className="baza-footer">
         <p style={{ margin: "0 0 10px" }}>
-          Baza · "ask" in Kinyarwanda · Vendors reach you only if you say yes.
+          Bazaa · "ask" in Kinyarwanda · Vendors reach you only if you say yes.
         </p>
         <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 12, flexWrap: "wrap", fontSize: 13 }}>
           <span>Need help or have questions?</span>
@@ -906,7 +906,7 @@ function QuestionCard({ question, onQuestionChanged }) {
         setOfferMessage(data.error || "Could not send your offer.");
       }
     } catch {
-      setOfferMessage("Could not connect to the Baza server.");
+      setOfferMessage("Could not connect to the Bazaa server.");
     } finally {
       setOfferLoading(false);
     }
@@ -951,7 +951,7 @@ function QuestionCard({ question, onQuestionChanged }) {
         setAskerOfferMessage(data.error || "Could not update this offer.");
       }
     } catch {
-      setAskerOfferMessage("Could not connect to the Baza server.");
+      setAskerOfferMessage("Could not connect to the Bazaa server.");
     } finally {
       setRespondingOfferId(null);
     }
@@ -1000,7 +1000,7 @@ function QuestionCard({ question, onQuestionChanged }) {
         setAskerOfferMessage(data.error || "Could not submit your rating.");
       }
     } catch {
-      setAskerOfferMessage("Could not connect to the Baza server.");
+      setAskerOfferMessage("Could not connect to the Bazaa server.");
     } finally {
       setRatingOfferId(null);
     }
@@ -1066,7 +1066,7 @@ function QuestionCard({ question, onQuestionChanged }) {
         setAnswerMessage(data.error || "Could not add answer.");
       }
     } catch (error) {
-      setAnswerMessage("Could not connect to the Baza server.");
+      setAnswerMessage("Could not connect to the Bazaa server.");
     }
   };
 
@@ -1099,7 +1099,7 @@ function QuestionCard({ question, onQuestionChanged }) {
         setAnswerMessage(data.error || "Could not upvote answer.");
       }
     } catch (error) {
-      setAnswerMessage("Could not connect to the Baza server.");
+      setAnswerMessage("Could not connect to the Bazaa server.");
     }
   };
 
@@ -1133,7 +1133,7 @@ function QuestionCard({ question, onQuestionChanged }) {
         setAnswerMessage(data.error || "Could not mark Best Answer.");
       }
     } catch (error) {
-      setAnswerMessage("Could not connect to the Baza server.");
+      setAnswerMessage("Could not connect to the Bazaa server.");
     }
   };
 
@@ -1173,7 +1173,7 @@ function QuestionCard({ question, onQuestionChanged }) {
         setAnswerMessage(data.error || "Could not confirm this price.");
       }
     } catch (error) {
-      setAnswerMessage("Could not connect to the Baza server.");
+      setAnswerMessage("Could not connect to the Bazaa server.");
     }
   };
 
@@ -1385,7 +1385,7 @@ function QuestionCard({ question, onQuestionChanged }) {
                   ? `250${phoneDigits.slice(1)}`
                   : phoneDigits;
                 const whatsappMessage = encodeURIComponent(
-                  `Hello, I found your offer on Baza. I asked about: ${localQuestion.question}`
+                  `Hello, I found your offer on Bazaa. I asked about: ${localQuestion.question}`
                 );
                 const isOfferExpanded = expandedOfferIds.includes(offer.id);
 

@@ -163,7 +163,7 @@ export default function PriceLibrary() {
         setError(data?.error || "Failed to load prices.");
       }
     } catch {
-      setError("Could not connect to the Baza server.");
+      setError("Could not connect to the Bazaa server.");
     } finally {
       setLoading(false);
     }
@@ -232,7 +232,7 @@ export default function PriceLibrary() {
     const token = localStorage.getItem("baza_token");
     if (!token) {
       setSubmitMessage({
-        text: "Please log in to Baza to contribute prices and earn helper points!",
+        text: "Please log in to Bazaa to contribute prices and earn helper points!",
         type: "error",
       });
       return;

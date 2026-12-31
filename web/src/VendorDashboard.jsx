@@ -78,7 +78,7 @@ export default function VendorDashboard() {
           if (active) setQuestions(Array.isArray(qData) ? qData : []);
         }
       } catch {
-        if (active) setError("Could not connect to the Baza server.");
+        if (active) setError("Could not connect to the Bazaa server.");
       } finally {
         if (active) setLoading(false);
       }
@@ -135,7 +135,7 @@ export default function VendorDashboard() {
         setOfferMessage(data.error || "Could not send offer.");
       }
     } catch {
-      setOfferMessage("Could not connect to the Baza server.");
+      setOfferMessage("Could not connect to the Bazaa server.");
     } finally {
       setSending(false);
     }
@@ -926,7 +926,7 @@ function VendorStats({ vendorName }) {
             }}
           >
             <div>
-              <span style={{ opacity: 0.7 }}>Est. profit from Baza</span>
+              <span style={{ opacity: 0.7 }}>Est. profit from Bazaa</span>
               <br />
               <strong style={{ fontSize: 20 }}>
                 {m.estimated_revenue_rwf.toLocaleString()} RWF

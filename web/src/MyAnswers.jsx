@@ -57,7 +57,7 @@ export default function MyAnswers() {
                     My Answers
                 </h1>
                 <p style={{ color: "#666", marginBottom: 24 }}>
-                    Every answer you've given on Baza.
+                    Every answer you've given on Bazaa.
                 </p>
 
                 <div
@@ -210,7 +210,7 @@ export default function MyAnswers() {
                         fontWeight: 600,
                     }}
                 >
-                    ← Back to Baza
+                    ← Back to Bazaa
                 </a>
             </div>
         </div>

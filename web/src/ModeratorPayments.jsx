@@ -19,7 +19,7 @@ export default function ModeratorPayments() {
                 setPayments(data);
             }
         } catch {
-            setError("Could not connect to the Baza server.");
+            setError("Could not connect to the Bazaa server.");
         } finally {
             setLoading(false);
         }

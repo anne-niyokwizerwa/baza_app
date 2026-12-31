@@ -60,7 +60,7 @@ function Login() {
         setMessage(data.error || "Google login failed on backend.");
       }
     } catch {
-      setMessage("Could not connect to the Baza server.");
+      setMessage("Could not connect to the Bazaa server.");
     }
   };
 
@@ -94,7 +94,7 @@ function Login() {
         setMessage(data.error || "Login failed.");
       }
     } catch {
-      setMessage("Could not connect to the Baza server.");
+      setMessage("Could not connect to the Bazaa server.");
     }
   };
 
@@ -150,7 +150,7 @@ function Login() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <h1 className="auth-title">Welcome back to Baza</h1>
+        <h1 className="auth-title">Welcome back to Bazaa</h1>
 
         {/* Google Login Button */}
         <button

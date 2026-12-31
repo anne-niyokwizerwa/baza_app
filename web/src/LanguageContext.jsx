@@ -85,7 +85,7 @@ export const translations = {
     askLoginNotice: "Please log in first to ask a question.",
 
     // Footer
-    footerText: "Baza · \"ask\" in Kinyarwanda · Community advice & local vendor offers when you need to buy.",
+    footerText: "Bazaa · \"ask\" in Kinyarwanda · Community advice & local vendor offers when you need to buy.",
   },
   Kinyarwanda: {
     // Navigation
@@ -171,7 +171,7 @@ export const translations = {
     askLoginNotice: "Banza winjire kuri konti yawe mbere yo kubaza.",
 
     // Footer
-    footerText: "Baza · \"ask\" mu Kinyarwanda · Inama z'abaturanyi n'ibiciro by'abacuruzi igihe ushaka kugura.",
+    footerText: "Bazaa · \"ask\" mu Kinyarwanda · Inama z'abaturanyi n'ibiciro by'abacuruzi igihe ushaka kugura.",
   },
 };
 

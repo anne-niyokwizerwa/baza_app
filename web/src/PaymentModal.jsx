@@ -54,7 +54,7 @@ export default function PaymentModal({ currentPlan, onClose, onSuccess }) {
                 setMessage(data.error || "Could not initiate Mobile Money push. Check your phone number.");
             }
         } catch {
-            setMessage("Could not connect to the Baza server.");
+            setMessage("Could not connect to the Bazaa server.");
         } finally {
             setSubmitting(false);
         }
@@ -124,7 +124,7 @@ export default function PaymentModal({ currentPlan, onClose, onSuccess }) {
                 setMessage(data.error || "Could not submit payment.");
             }
         } catch {
-            setMessage("Could not connect to the Baza server.");
+            setMessage("Could not connect to the Bazaa server.");
         } finally {
             setSubmitting(false);
         }
@@ -435,7 +435,7 @@ export default function PaymentModal({ currentPlan, onClose, onSuccess }) {
                             }}
                         >
                             <strong>Step 1.</strong> Dial <code>*182#</code> on your phone.<br />
-                            <strong>Step 2.</strong> Send <strong>{amount.toLocaleString()} RWF</strong> to <strong>078-831-2345</strong> (Baza Rwanda).<br />
+                            <strong>Step 2.</strong> Send <strong>{amount.toLocaleString()} RWF</strong> to <strong>078-831-2345</strong> (Bazaa Rwanda).<br />
                             <strong>Step 3.</strong> Paste your MoMo transaction ID below.
                         </div>
 

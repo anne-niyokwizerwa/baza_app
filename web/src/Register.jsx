@@ -62,7 +62,7 @@ function Register() {
         setMessage(data.error || data.detail || "Registration failed.");
       }
     } catch {
-      setMessage("Could not connect to the Baza server.");
+      setMessage("Could not connect to the Bazaa server.");
     } finally {
       setLoading(false);
     }
@@ -71,10 +71,10 @@ function Register() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <h1 className="auth-title">Create your Baza account</h1>
+        <h1 className="auth-title">Create your Bazaa account</h1>
 
         <p>
-          Join the Baza community.
+          Join the Bazaa community.
           {intent === "vendor" && (
             <>
               {" "}Selected Plan: <strong>{selectedPlan.toUpperCase()}</strong> (First month free)
@@ -116,7 +116,7 @@ function Register() {
           Already have an account? <a href="/login">Login</a>
         </p>
         <p className="auth-link">
-          <a href="/">← Back to Baza</a>
+          <a href="/">← Back to Bazaa</a>
         </p>
       </div>
     </div>

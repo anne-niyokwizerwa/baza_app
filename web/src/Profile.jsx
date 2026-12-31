@@ -51,7 +51,7 @@ function Profile() {
       }
     } catch (error) {
       setMessage(
-        "Could not connect to the Baza server."
+        "Could not connect to the Bazaa server."
       );
     }
 
@@ -108,7 +108,7 @@ function Profile() {
       }
     } catch (error) {
       setMessage(
-        "Could not connect to the Baza server."
+        "Could not connect to the Bazaa server."
       );
     }
 
@@ -140,7 +140,7 @@ function Profile() {
             <h1>My Profile</h1>
 
             <p>
-              Manage your Baza profile information.
+              Manage your Bazaa profile information.
             </p>
           </div>
         </div>
@@ -209,7 +209,7 @@ function Profile() {
 
           <textarea
             name="bio"
-            placeholder="Tell the Baza community a little about yourself..."
+            placeholder="Tell the Bazaa community a little about yourself..."
             value={profile.bio}
             onChange={handleChange}
           />
@@ -264,7 +264,7 @@ function Profile() {
           href="/"
           className="profile-back"
         >
-          ← Back to Baza
+          ← Back to Bazaa
         </a>
 
       </div>

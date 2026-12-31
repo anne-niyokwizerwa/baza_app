@@ -37,7 +37,7 @@ function ChatDrawer({ offerId, offerTitle, onClose }) {
         setError(data.error || "Could not load messages.");
       }
     } catch {
-      setError("Could not connect to Baza server.");
+      setError("Could not connect to Bazaa server.");
     } finally {
       if (isInitial) setLoading(false);
     }
@@ -95,7 +95,7 @@ function ChatDrawer({ offerId, offerTitle, onClose }) {
         setError(data.error || "Could not send message.");
       }
     } catch {
-      setError("Could not connect to Baza server.");
+      setError("Could not connect to Bazaa server.");
     } finally {
       setSending(false);
     }

@@ -89,7 +89,7 @@ function VendorProfile() {
         }
       } catch {
         if (active) {
-          setMessage("Could not connect to the Baza server.");
+          setMessage("Could not connect to the Bazaa server.");
         }
       }
 
@@ -154,7 +154,7 @@ function VendorProfile() {
         setMessage(data.error || "Could not save vendor profile.");
       }
     } catch {
-      setMessage("Could not connect to the Baza server.");
+      setMessage("Could not connect to the Bazaa server.");
     }
 
     setSaving(false);
@@ -193,7 +193,7 @@ function VendorProfile() {
         setProductMessage(data.error || "Could not add product.");
       }
     } catch {
-      setProductMessage("Could not connect to the Baza server.");
+      setProductMessage("Could not connect to the Bazaa server.");
     } finally {
       setAddingProduct(false);
     }
@@ -233,7 +233,7 @@ function VendorProfile() {
             <h1>{created ? "Update Vendor Profile" : "Vendor Profile"}</h1>
             <p>{created
               ? `Your current plan is ${(vendor.plan || "basic").toUpperCase()}.`
-              : "Create your business profile on Baza."}</p>
+              : "Create your business profile on Bazaa."}</p>
           </div>
         </div>
 
@@ -269,7 +269,7 @@ function VendorProfile() {
               fontSize: 14,
             }}
           >
-            👋 Welcome to Baza! You've selected the{" "}
+            👋 Welcome to Bazaa! You've selected the{" "}
             <strong>{vendor.plan === "pro" ? "PRO" : "BASIC"}</strong> plan.
             Fill in your details below and click "Create Vendor Profile" to activate it.
           </div>
@@ -501,7 +501,7 @@ function VendorProfile() {
         )}
 
         <a href="/" className="vendor-back">
-          ← Back to Baza
+          ← Back to Bazaa
         </a>
       </div>
     </div>

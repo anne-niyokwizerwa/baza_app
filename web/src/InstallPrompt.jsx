@@ -73,12 +73,12 @@ export default function InstallPrompt() {
       <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
         <img 
           src="/pwa-icon.svg" 
-          alt="Baza App" 
+          alt="Bazaa App" 
           style={{ width: "42px", height: "42px", borderRadius: "10px", flexShrink: 0 }}
         />
         <div>
           <div style={{ fontWeight: 700, fontSize: "14px", color: "#0f172a" }}>
-            Install Baza
+            Install Bazaa
           </div>
           <div style={{ fontSize: "12px", color: "#64748b" }}>
             Install for quick mobile access in Kigali

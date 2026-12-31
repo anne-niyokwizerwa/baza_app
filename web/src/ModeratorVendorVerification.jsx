@@ -56,7 +56,7 @@ function ModeratorVendorVerification() {
         }
       } catch {
         if (active) {
-          setMessage("Could not connect to the Baza server.");
+          setMessage("Could not connect to the Bazaa server.");
         }
       }
 
@@ -111,7 +111,7 @@ function ModeratorVendorVerification() {
           : "Vendor application was rejected successfully."
       );
     } catch {
-      setMessage("Could not connect to the Baza server.");
+      setMessage("Could not connect to the Bazaa server.");
     } finally {
       setUpdatingId(null);
     }
@@ -258,7 +258,7 @@ function ModeratorVendorVerification() {
         ) : null}
 
         <a href="/" className="vendor-back">
-          ← Back to Baza
+          ← Back to Bazaa
         </a>
       </div>
     </div>

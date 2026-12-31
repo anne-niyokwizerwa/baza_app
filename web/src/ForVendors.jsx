@@ -92,7 +92,7 @@ export default function ForVendors() {
           maxWidth: 520,
           margin: "0 auto",
         }}>
-          No cold messaging. Buyers accept your offer, then chat on WhatsApp. Your dashboard shows exactly how many buyers Baza sent you.
+          No cold messaging. Buyers accept your offer, then chat on WhatsApp. Your dashboard shows exactly how many buyers Bazaa sent you.
         </p>
       </section>
 
@@ -177,7 +177,7 @@ export default function ForVendors() {
         padding: "56px 24px", textAlign: "center",
       }}>
         <h2 style={{ fontWeight: 900, fontSize: "1.8rem", color: "#fff", marginBottom: 12 }}>
-          Why vendors love Baza
+          Why vendors love Bazaa
         </h2>
         <div style={{
           display: "flex", flexWrap: "wrap", justifyContent: "center",
@@ -262,7 +262,7 @@ export default function ForVendors() {
           </a>
         </div>
         <p style={{ margin: 0, fontSize: 13, color: "#888" }}>
-          {new Date().getFullYear()} Baza · Kigali
+          {new Date().getFullYear()} Bazaa · Kigali
         </p>
       </footer>
     </div>
