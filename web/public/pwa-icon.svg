@@ -1,38 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <linearGradient id="bazaBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#14532d"/>
-      <stop offset="50%" stop-color="#166534"/>
-      <stop offset="100%" stop-color="#0f3920"/>
-    </linearGradient>
-    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f97316"/>
-      <stop offset="100%" stop-color="#ea580c"/>
-    </linearGradient>
-    <filter id="shadow" x="-10%" y="-10%" width="130%" height="130%">
-      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.3"/>
-    </filter>
-  </defs>
-
-  <!-- Background rounded squircle -->
-  <rect width="512" height="512" rx="128" fill="url(#bazaBg)"/>
-
-  <!-- Subtle glow ring -->
-  <circle cx="256" cy="256" r="180" fill="none" stroke="#22c55e" stroke-width="4" stroke-opacity="0.2"/>
-
-  <!-- Chat / Ask Speech Bubble -->
-  <g filter="url(#shadow)">
-    <!-- Main bubble -->
-    <path d="M 140 160 C 140 126.86 166.86 100 200 100 L 312 100 C 345.14 100 372 126.86 372 160 L 372 260 C 372 293.14 345.14 320 312 320 L 220 320 L 160 370 L 168 320 C 151.4 320 140 306 140 288 Z" fill="#ffffff"/>
-    
-    <!-- Bold 'B' monogram inside bubble -->
-    <text x="256" y="248" font-family="-apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Segoe UI', Roboto, sans-serif" font-size="140" font-weight="900" fill="#166534" text-anchor="middle" dominant-baseline="central">B</text>
-  </g>
-
-  <!-- Small notification spark / marketplace accent -->
-  <circle cx="360" cy="130" r="32" fill="url(#accentGrad)" filter="url(#shadow)"/>
-  <path d="M 360 114 L 364 126 L 376 130 L 364 134 L 360 146 L 356 134 L 344 130 L 356 126 Z" fill="#ffffff"/>
-
-  <!-- Subtitle Text -->
-  <text x="256" y="440" font-family="-apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Segoe UI', Roboto, sans-serif" font-size="34" font-weight="800" fill="#f0fdf4" letter-spacing="4" text-anchor="middle">BAZAA RWANDA</text>
+  <rect width="512" height="512" rx="112" fill="#0C6B43" />
+  <path
+    d="M144 152c0-30.928 25.072-56 56-56h112c30.928 0 56 25.072 56 56v96c0 30.928-25.072 56-56 56h-88l-56 44 8-44c-18.8 0-32-13.2-32-32V152z"
+    fill="#FFFFFF"
+  />
+  <text
+    x="256"
+    y="206"
+    font-family="'Radio Canada Big', system-ui, sans-serif"
+    font-size="136"
+    font-weight="700"
+    fill="#0C6B43"
+    text-anchor="middle"
+    dominant-baseline="central"
+  >
+    B
+  </text>
+  <rect x="336" y="106" width="52" height="52" rx="12" fill="#0F172A" />
+  <rect x="352" y="122" width="20" height="20" rx="4" fill="#34B87E" />
+  <text
+    x="256"
+    y="436"
+    font-family="'IBM Plex Sans', system-ui, sans-serif"
+    font-size="34"
+    font-weight="600"
+    fill="#E3F3EB"
+    letter-spacing="4"
+    text-anchor="middle"
+  >
+    BAZAA KIGALI
+  </text>
 </svg>

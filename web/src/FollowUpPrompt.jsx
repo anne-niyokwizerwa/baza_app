@@ -86,18 +86,18 @@ export default function FollowUpPrompt() {
                 <div
                     key={offer.id}
                     style={{
-                        background: "#fffbeb",
-                        border: "2px solid #fcd34d",
-                        borderRadius: 16,
-                        padding: "18px 20px",
-                        marginBottom: 12,
-                        fontFamily: "'Plus Jakarta Sans', sans-serif",
+                        background: "var(--surface)",
+                        border: "1px solid var(--line)",
+                        borderRadius: "var(--r-md)",
+                        padding: "var(--s-6)",
+                        marginBottom: "var(--s-3)",
+                        fontFamily: "var(--font-body)",
                     }}
                 >
-                    <p style={{ margin: "0 0 8px", fontWeight: 800, fontSize: 15, color: "#92400e" }}>
+                    <p style={{ margin: "0 0 8px", fontWeight: 800, fontSize: 15, color: "var(--text)" }}>
                         💬 Did you buy from {offer.vendor_name}?
                     </p>
-                    <p style={{ margin: "0 0 12px", fontSize: 14, color: "#78350f" }}>
+                    <p style={{ margin: "0 0 12px", fontSize: 14, color: "var(--text-muted)" }}>
                         You asked: <em>{offer.question}</em>
                     </p>
 
@@ -106,7 +106,7 @@ export default function FollowUpPrompt() {
                             onClick={() => reportOutcome(offer.id, "Bought")}
                             disabled={reporting === offer.id}
                             style={{
-                                background: "#16a34a",
+                                background: "var(--accent)",
                                 color: "#fff",
                                 border: "none",
                                 borderRadius: 50,
@@ -138,8 +138,8 @@ export default function FollowUpPrompt() {
                             onClick={() => reportOutcome(offer.id, "Still deciding")}
                             disabled={reporting === offer.id}
                             style={{
-                                background: "#fef3c7",
-                                color: "#92400e",
+                                background: "var(--surface-subtle)",
+                                color: "var(--text)",
                                 border: "none",
                                 borderRadius: 50,
                                 padding: "8px 18px",
@@ -158,7 +158,7 @@ export default function FollowUpPrompt() {
                             style={{
                                 marginTop: 16,
                                 paddingTop: 16,
-                                borderTop: "1px solid #fcd34d",
+                                borderTop: "1px solid var(--line)",
                             }}
                         >
                             <p style={{ margin: "0 0 10px", fontWeight: 700, fontSize: 14 }}>

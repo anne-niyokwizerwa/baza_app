@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { API_BASE } from "./config";
+import { CloseIcon } from "./Icons";
 
 function ChatDrawer({ offerId, offerTitle, onClose }) {
   const [messages, setMessages] = useState([]);
@@ -18,14 +19,11 @@ function ChatDrawer({ offerId, offerTitle, onClose }) {
   const fetchMessages = async (isInitial = false) => {
     if (!token) return;
     try {
-      const response = await fetch(
-        `${API_BASE}/offers/${offerId}/messages/`,
-        {
-          headers: {
-            Authorization: `Token ${token}`,
-          },
-        }
-      );
+      const response = await fetch(`${API_BASE}/offers/${offerId}/messages/`, {
+        headers: {
+          Authorization: `Token ${token}`,
+        },
+      });
       const data = await response.json();
       if (response.ok) {
         setMessages(data);
@@ -74,17 +72,14 @@ function ChatDrawer({ offerId, offerTitle, onClose }) {
     setError("");
 
     try {
-      const response = await fetch(
-        `${API_BASE}/offers/${offerId}/messages/`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Token ${token}`,
-          },
-          body: JSON.stringify({ text: newMessage.trim() }),
-        }
-      );
+      const response = await fetch(`${API_BASE}/offers/${offerId}/messages/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Token ${token}`,
+        },
+        body: JSON.stringify({ text: newMessage.trim() }),
+      });
       const data = await response.json();
 
       if (response.ok) {
@@ -112,36 +107,39 @@ function ChatDrawer({ offerId, offerTitle, onClose }) {
       >
         <header className="chat-drawer-header">
           <div className="chat-drawer-header-info">
-            <span className="chat-live-indicator">● Live Chat</span>
-            <h3>{offerTitle || "Direct Conversation"}</h3>
+            <span className="chat-live-indicator">Live chat</span>
+            <h3>{offerTitle || "Direct conversation"}</h3>
           </div>
           <button
             type="button"
             className="chat-drawer-close"
             onClick={onClose}
-            aria-label="Close Chat"
+            aria-label="Close chat"
           >
-            ✕
+            <CloseIcon size={18} />
           </button>
         </header>
 
         <div className="chat-messages-area">
           {loading ? (
-            <p className="chat-status-text">Loading chat messages...</p>
+            <p className="chat-status-text">Loading messages…</p>
           ) : error && messages.length === 0 ? (
             <p className="chat-error-text">{error}</p>
           ) : messages.length === 0 ? (
             <div className="chat-empty-state">
-              <p>💬 No messages yet.</p>
-              <small>Send a message below to start chatting directly!</small>
+              <p>No messages yet.</p>
+              <small>Send a message below to start chatting directly.</small>
             </div>
           ) : (
             messages.map((msg) => {
               const isMine = msg.is_me;
-              const formattedTime = new Date(msg.created_at).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              });
+              const formattedTime = new Date(msg.created_at).toLocaleTimeString(
+                [],
+                {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }
+              );
 
               return (
                 <div
@@ -150,10 +148,14 @@ function ChatDrawer({ offerId, offerTitle, onClose }) {
                 >
                   <div className="chat-bubble-sender">
                     {isMine ? "You" : msg.sender_username}{" "}
-                    {msg.is_vendor && <span className="chat-vendor-tag">Vendor</span>}
+                    {msg.is_vendor && (
+                      <span className="chat-vendor-tag">Vendor</span>
+                    )}
                   </div>
                   <div className="chat-bubble">
-                    <p className="chat-bubble-text">{msg.text}</p>
+                    <p className="chat-bubble-text" style={{ margin: 0 }}>
+                      {msg.text}
+                    </p>
                     <span className="chat-bubble-time">{formattedTime}</span>
                   </div>
                 </div>
@@ -168,15 +170,19 @@ function ChatDrawer({ offerId, offerTitle, onClose }) {
         )}
 
         <form className="chat-drawer-footer" onSubmit={handleSendMessage}>
+          <label htmlFor="chat-message-input" className="sr-only">
+            Message
+          </label>
           <input
+            id="chat-message-input"
             type="text"
-            placeholder="Type your message..."
+            placeholder="Write a message…"
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             disabled={sending}
           />
           <button type="submit" disabled={sending || !newMessage.trim()}>
-            {sending ? "Sending..." : "Send ➔"}
+            {sending ? "Sending…" : "Send"}
           </button>
         </form>
       </div>

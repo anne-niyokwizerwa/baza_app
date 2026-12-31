@@ -153,7 +153,7 @@ export default function PaymentModal({ currentPlan, onClose, onSuccess }) {
                     padding: 30,
                     maxWidth: 500,
                     width: "100%",
-                    fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+                    fontFamily: "var(--font-body)",
                     boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)",
                 }}
             >
@@ -252,7 +252,7 @@ export default function PaymentModal({ currentPlan, onClose, onSuccess }) {
 
                         <div
                             style={{
-                                background: "#fffbeb",
+                                background: "var(--info-soft)",
                                 border: "1px solid #fde68a",
                                 color: "#92400e",
                                 padding: "12px 16px",
@@ -523,7 +523,7 @@ export default function PaymentModal({ currentPlan, onClose, onSuccess }) {
                                 type="submit"
                                 disabled={submitting}
                                 style={{
-                                    background: "#d97706",
+                                    background: "var(--accent)",
                                     color: "#fff",
                                     border: "none",
                                     borderRadius: 10,

@@ -59,8 +59,8 @@ export default function ModeratorPayments() {
     return (
         <div
             style={{
-                fontFamily: "'Plus Jakarta Sans', sans-serif",
-                background: "#faf6f0",
+                fontFamily: "var(--font-body)",
+                background: "var(--bg)",
                 minHeight: "100vh",
                 padding: "40px 24px",
             }}
@@ -174,7 +174,7 @@ export default function ModeratorPayments() {
                                                 ? "#d1fae5"
                                                 : p.status === "rejected"
                                                     ? "#fee2e2"
-                                                    : "#fef3c7",
+                                                    : "var(--info-soft)",
                                         color:
                                             p.status === "approved"
                                                 ? "#065f46"

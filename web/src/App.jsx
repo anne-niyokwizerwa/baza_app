@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import ModeratorPayments from "./ModeratorPayments";
 import EditQuestionModal from "./EditQuestionModal";
 import FollowUpPrompt from "./FollowUpPrompt";
@@ -23,33 +23,74 @@ import PriceLibrary from "./PriceLibrary";
 import InstallPrompt from "./InstallPrompt";
 
 import {
+  SearchIcon,
+  CloseIcon,
+  PinIcon,
+  CheckIcon,
+  EditIcon,
+  ChevronDownIcon,
+  ThumbUpIcon,
+  StarIcon,
+  ChatIcon,
+  TagIcon,
+  ArrowRightIcon,
+  ShieldCheckIcon,
+  InkHighlight,
+} from "./Icons";
+
+import {
   API_BASE,
-  ASK_CATEGORIES,
   QUESTION_CATEGORIES,
   KIGALI_AREAS,
   HOME_CATEGORIES,
   HOME_AREAS,
   LANGUAGES,
-  authHeaders,
-  whatsappLink,
 } from "./config";
 import { useLanguage } from "./LanguageContext";
 
+function NotFoundPage() {
+  return (
+    <main className="notfound-page">
+      <span className="notfound-code">404 — Page not found</span>
+      <h1>That Kigali address does not exist.</h1>
+      <p>
+        The page you followed may have moved or been removed. Head back to the
+        neighbourhood question board or browse verified market prices.
+      </p>
+      <div className="hero-actions">
+        <a href="/" className="hero-ask-btn">
+          Go to questions
+        </a>
+        <a href="/prices" className="hero-secondary-link">
+          Browse Kigali prices
+          <ArrowRightIcon size={16} />
+        </a>
+      </div>
+    </main>
+  );
+}
 
 function App() {
   const path = window.location.pathname;
 
   const renderContent = () => {
+    if (path === "/" || path === "") return <HomePage />;
     if (path === "/register") return <Register />;
     if (path === "/login") return <Login />;
     if (path.startsWith("/reset-password/")) return <ResetPassword />;
     if (path === "/profile") return <Profile />;
     if (path === "/vendor-profile") return <VendorProfile />;
     if (path === "/vendor-dashboard") return <VendorDashboard />;
-    if (path === "/admin" || path === "/admin/dashboard" || path === "/moderator/dashboard") return <AdminDashboard />;
+    if (
+      path === "/admin" ||
+      path === "/admin/dashboard" ||
+      path === "/moderator/dashboard"
+    )
+      return <AdminDashboard />;
     if (path === "/moderator") return <ModeratorVendorVerification />;
     if (path === "/moderator/payments") return <ModeratorPayments />;
-    if (path === "/moderator/users" || path === "/admin/users") return <ModeratorUsers />;
+    if (path === "/moderator/users" || path === "/admin/users")
+      return <ModeratorUsers />;
     if (path === "/prices") return <PriceLibrary />;
     if (path === "/my-questions") return <HomePage myQuestionsOnly />;
     if (path === "/my-answers") return <MyAnswers />;
@@ -60,7 +101,7 @@ function App() {
       return <PublicVendors vendorId={publicVendorMatch[1]} />;
     }
 
-    return <HomePage />;
+    return <NotFoundPage />;
   };
 
   return (
@@ -70,7 +111,6 @@ function App() {
     </>
   );
 }
-
 
 // =========================================================
 // HELPERS
@@ -95,12 +135,12 @@ function timeAgo(dateString) {
 }
 
 function getAnswerSummary(question, t) {
-  const count = question.answer_count ?? (question.answers ? question.answers.length : 0);
+  const count =
+    question.answer_count ?? (question.answers ? question.answers.length : 0);
   if (count === 0) return t ? t("cardAnswersSummaryNone") : "0 answers";
   if (count === 1) return t ? `1 ${t("cardAnswersSummaryMultiple")}` : "1 answer";
   return `${count} ${t ? t("cardAnswersSummaryMultiple") : "answers"}`;
 }
-
 
 // =========================================================
 // HOME PAGE
@@ -120,13 +160,16 @@ function HomePage({ myQuestionsOnly = false }) {
   const [categoryFilter, setCategoryFilter] = useState("");
   const [areaFilter, setAreaFilter] = useState("");
   const [showAskModal, setShowAskModal] = useState(false);
-  const [userPoints, setUserPoints] = useState(12);
 
-  // Sync question language when global language changes
+  const [modalSearchResults, setModalSearchResults] = useState([]);
+  const [modalSearchLoading, setModalSearchLoading] = useState(false);
+
+  const token = localStorage.getItem("baza_token");
+
   useEffect(() => {
     setQuestionLanguage(lang);
   }, [lang]);
-  // Listen for the global Navbar's Ask button or URL ?ask=true
+
   useEffect(() => {
     const handleOpenAsk = () => setShowAskModal(true);
     window.addEventListener("baza:open-ask-modal", handleOpenAsk);
@@ -142,32 +185,16 @@ function HomePage({ myQuestionsOnly = false }) {
     };
   }, []);
 
-  // Smart-search state inside the Ask modal
-  const [modalSearchResults, setModalSearchResults] = useState([]);
-  const [modalSearchLoading, setModalSearchLoading] = useState(false);
-
-  const username = localStorage.getItem("baza_username");
-  const token = localStorage.getItem("baza_token");
-
-  useEffect(() => {
-    if (token) {
-      fetch(`${API_BASE}/profile/`, {
-        headers: { Authorization: `Token ${token}` },
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          if (data && data.points != null) {
-            setUserPoints(data.points);
-          }
-          setIsModerator(Boolean(data.is_moderator));
-        })
-        .catch(() => { });
-    }
-  }, [token]);
-
   const visibleQuestions = myQuestionsOnly
     ? questions.filter((item) => item.is_asker)
     : questions;
+
+  const answeredCount = questions.filter(
+    (q) => (q.answer_count ?? 0) > 0
+  ).length;
+  const activeAreasCount = new Set(
+    questions.map((q) => q.area).filter(Boolean)
+  ).size;
 
   const loadQuestions = async ({
     search = searchText,
@@ -190,10 +217,10 @@ function HomePage({ myQuestionsOnly = false }) {
 
       const data = await res.json();
       if (res.ok) {
-        setQuestions(data);
+        setQuestions(Array.isArray(data) ? data : []);
       }
     } catch {
-      console.log("Could not load questions.");
+      // network error handled silently in feed
     }
   };
 
@@ -201,7 +228,6 @@ function HomePage({ myQuestionsOnly = false }) {
     loadQuestions();
   }, []);
 
-  // Smart search inside the Ask modal (debounced 400ms)
   useEffect(() => {
     if (!showAskModal) return;
     if (!question.trim() || question.trim().length < 4) {
@@ -243,7 +269,7 @@ function HomePage({ myQuestionsOnly = false }) {
 
   const askBaza = async () => {
     if (!token) {
-      setResponse("Please login before asking a question.");
+      setResponse("Please sign in before asking a question.");
       return;
     }
 
@@ -263,7 +289,7 @@ function HomePage({ myQuestionsOnly = false }) {
           Authorization: `Token ${token}`,
         },
         body: JSON.stringify({
-          question: question,
+          question,
           category: questionCategory,
           area: questionArea,
           language: questionLanguage,
@@ -274,13 +300,13 @@ function HomePage({ myQuestionsOnly = false }) {
       const data = await res.json();
 
       if (res.ok) {
-        setResponse("Question posted successfully to the Kigali community.");
+        setResponse("Question posted to the Kigali community.");
         setQuestion("");
         setShowAskModal(false);
         setModalSearchResults([]);
         loadQuestions();
       } else {
-        setResponse(data.error || "Something went wrong.");
+        setResponse(data.error || "Could not post your question.");
       }
     } catch {
       setResponse("Could not connect to the Bazaa server.");
@@ -289,180 +315,199 @@ function HomePage({ myQuestionsOnly = false }) {
     setLoading(false);
   };
 
-  const logout = () => {
-    localStorage.removeItem("baza_token");
-    localStorage.removeItem("baza_username");
-    window.location.href = "/";
-  };
-
   return (
-    <div className="app">
-
-      {/* HERO */}
-      {/* HERO */}
+    <main className="app">
+      {/* HERO — Editorial 2-Column Kigali Noticeboard */}
       <section className="hero-wrapper">
-        <div className="hero-card">
-          <h1>{t("heroTitle")}</h1>
-          <p>{t("heroSubtitle")}</p>
-          <button
-            type="button"
-            className="hero-ask-btn"
-            onClick={() => setShowAskModal(true)}
-          >
-            {t("heroAskBtn")}
-          </button>
+        <div className="hero-grid">
+          <div className="hero-copy">
+            <h1>
+              {t("heroTitlePrefix")}{" "}
+              <InkHighlight>{t("heroTitleHighlight")}</InkHighlight>.
+            </h1>
+            <p>{t("heroSubtitle")}</p>
+            <div className="hero-actions">
+              <button
+                type="button"
+                className="hero-ask-btn"
+                onClick={() => setShowAskModal(true)}
+              >
+                {t("heroAskBtn")}
+              </button>
+              <a href="/prices" className="hero-secondary-link">
+                {t("heroSecondaryBtn")}
+                <ArrowRightIcon size={16} />
+              </a>
+            </div>
+          </div>
+
+          <aside className="hero-ledger" aria-label="Kigali community overview">
+            <div className="hero-ledger-head">
+              <h2 className="hero-ledger-title">Kigali board ledger</h2>
+              <span className="hero-ledger-city">Live in RWF</span>
+            </div>
+
+            <div className="hero-stats-grid">
+              <div className="hero-stat">
+                <span className="hero-stat-value">{questions.length}</span>
+                <span className="hero-stat-label">Questions</span>
+              </div>
+              <div className="hero-stat">
+                <span className="hero-stat-value">{answeredCount}</span>
+                <span className="hero-stat-label">Answered</span>
+              </div>
+              <div className="hero-stat">
+                <span className="hero-stat-value">
+                  {activeAreasCount || HOME_AREAS.length}
+                </span>
+                <span className="hero-stat-label">Kigali areas</span>
+              </div>
+            </div>
+
+            <div className="hero-ledger-links">
+              <a href="/prices" className="hero-ledger-link">
+                <span>Check fair street prices</span>
+                <ArrowRightIcon size={15} />
+              </a>
+              <a href="/vendors" className="hero-ledger-link">
+                <span>Browse verified local shops</span>
+                <ArrowRightIcon size={15} />
+              </a>
+              <a href="/for-vendors" className="hero-ledger-link">
+                <span>Sell to active Kigali buyers</span>
+                <ArrowRightIcon size={15} />
+              </a>
+            </div>
+          </aside>
         </div>
       </section>
 
-      {/* SEARCH BAR */}
-      <div
-        style={{
-          maxWidth: 1200,
-          margin: "0 auto",
-          padding: "0 24px 20px",
-        }}
-      >
+      {/* SEARCH & FILTERS */}
+      <section className="feed-controls-section" aria-label="Search and filter questions">
         <form
+          className="home-search-form"
           onSubmit={(e) => {
             e.preventDefault();
             loadQuestions();
           }}
-          style={{
-            display: "flex",
-            gap: 8,
-            alignItems: "center",
-            background: "#fff",
-            borderRadius: 50,
-            padding: "4px 4px 4px 20px",
-            border: "1px solid #e0d8cc",
-            boxShadow: "0 2px 8px rgba(0,0,0,.04)",
-          }}
         >
-          <span style={{ fontSize: 18, color: "#888" }}>🔍</span>
+          <label htmlFor="home-search" className="sr-only">
+            Search Kigali questions
+          </label>
+          <span className="home-search-icon">
+            <SearchIcon size={18} />
+          </span>
           <input
-            type="text"
+            id="home-search"
+            type="search"
+            className="home-search-input"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             placeholder={t("searchPlaceholder")}
-            style={{
-              flex: 1,
-              border: "none",
-              outline: "none",
-              padding: "12px 8px",
-              fontSize: 15,
-              fontFamily: "inherit",
-              background: "transparent",
-            }}
           />
           {searchText && (
             <button
               type="button"
+              className="home-search-clear"
+              aria-label="Clear search"
               onClick={() => {
                 setSearchText("");
                 loadQuestions({ search: "" });
               }}
-              style={{
-                background: "transparent",
-                border: "none",
-                color: "#888",
-                fontSize: 20,
-                cursor: "pointer",
-                padding: "0 8px",
-                lineHeight: 1,
-              }}
             >
-              ✕
+              <CloseIcon size={16} />
             </button>
           )}
-          <button
-            type="submit"
-            style={{
-              background: "#1a6a3a",
-              color: "#fff",
-              border: "none",
-              borderRadius: 50,
-              padding: "10px 24px",
-              fontWeight: 700,
-              cursor: "pointer",
-              fontSize: 14,
-            }}
-          >
+          <button type="submit" className="home-search-submit">
             {t("searchBtn")}
           </button>
         </form>
-      </div>
 
-      {/* FILTER PILLS */}
-      <section className="filter-pills-container">
-        <div className="pills-row">
-          <button
-            type="button"
-            className={`pill-button ${!categoryFilter ? "active" : "inactive"}`}
-            onClick={() => {
-              setCategoryFilter("");
-              loadQuestions({ category: "" });
-            }}
-          >
-            {t("filterAll")}
-          </button>
-          {HOME_CATEGORIES.map((cat) => {
-            const catTranslationKey =
-              cat === "Prices"
-                ? "catPrices"
-                : cat === "Where to buy"
-                ? "catWhereToBuy"
-                : cat === "Transport"
-                ? "catTransport"
-                : cat === "Housing"
-                ? "catHousing"
-                : cat === "Services"
-                ? "catServices"
-                : cat === "How to…"
-                ? "catHowTo"
-                : null;
-            const label = catTranslationKey ? t(catTranslationKey) : cat;
-            return (
+        <div className="filter-pills-container">
+          <div className="filter-group">
+            <span className="filter-group-label">{t("filterCategoryLabel")}</span>
+            <div className="pills-row">
               <button
-                key={cat}
                 type="button"
-                className={`pill-button ${categoryFilter === cat ? "active" : "inactive"}`}
+                className={`pill-button ${!categoryFilter ? "active" : ""}`}
+                aria-pressed={!categoryFilter}
                 onClick={() => {
-                  const next = categoryFilter === cat ? "" : cat;
-                  setCategoryFilter(next);
-                  loadQuestions({ category: next });
+                  setCategoryFilter("");
+                  loadQuestions({ category: "" });
                 }}
               >
-                {label}
+                {t("filterAll")}
               </button>
-            );
-          })}
-        </div>
+              {HOME_CATEGORIES.map((cat) => {
+                const catTranslationKey =
+                  cat === "Prices"
+                    ? "catPrices"
+                    : cat === "Where to buy"
+                    ? "catWhereToBuy"
+                    : cat === "Transport"
+                    ? "catTransport"
+                    : cat === "Housing"
+                    ? "catHousing"
+                    : cat === "Services"
+                    ? "catServices"
+                    : cat === "How to…"
+                    ? "catHowTo"
+                    : null;
+                const label = catTranslationKey ? t(catTranslationKey) : cat;
+                const active = categoryFilter === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`pill-button ${active ? "active" : ""}`}
+                    aria-pressed={active}
+                    onClick={() => {
+                      const next = active ? "" : cat;
+                      setCategoryFilter(next);
+                      loadQuestions({ category: next });
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-        <div className="pills-row">
-          <button
-            type="button"
-            className={`pill-button ${!areaFilter ? "active" : "inactive"}`}
-            onClick={() => {
-              setAreaFilter("");
-              loadQuestions({ area: "" });
-            }}
-          >
-            {t("filterAllAreas")}
-          </button>
-          {HOME_AREAS.map((area) => (
-            <button
-              key={area}
-              type="button"
-              className={`pill-button ${areaFilter === area ? "active" : "inactive"}`}
-              onClick={() => {
-                const next = areaFilter === area ? "" : area;
-                setAreaFilter(next);
-                loadQuestions({ area: next });
-              }}
-            >
-              {area}
-            </button>
-          ))}
+          <div className="filter-group">
+            <span className="filter-group-label">{t("filterAreaLabel")}</span>
+            <div className="pills-row">
+              <button
+                type="button"
+                className={`pill-button ${!areaFilter ? "active" : ""}`}
+                aria-pressed={!areaFilter}
+                onClick={() => {
+                  setAreaFilter("");
+                  loadQuestions({ area: "" });
+                }}
+              >
+                {t("filterAllAreas")}
+              </button>
+              {HOME_AREAS.map((area) => {
+                const active = areaFilter === area;
+                return (
+                  <button
+                    key={area}
+                    type="button"
+                    className={`pill-button ${active ? "active" : ""}`}
+                    aria-pressed={active}
+                    onClick={() => {
+                      const next = active ? "" : area;
+                      setAreaFilter(next);
+                      loadQuestions({ area: next });
+                    }}
+                  >
+                    {area}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -472,44 +517,51 @@ function HomePage({ myQuestionsOnly = false }) {
       {/* QUESTIONS FEED */}
       <section id="questions-section" className="questions-feed-container">
         {(categoryFilter || areaFilter || searchText) && (
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-            <p style={{ margin: 0, color: "var(--text-muted)", fontSize: "14px" }}>
-              {t("showingFilter")} <strong>{categoryFilter || t("filterAll")}</strong> {t("inLocation")} <strong>{areaFilter || t("filterAllAreas")}</strong>
-              {searchText && ` ${t("matching")} "${searchText}"`}
+          <div className="feed-active-bar">
+            <p style={{ margin: 0 }}>
+              {t("showingFilter")}{" "}
+              <strong>{categoryFilter || t("filterAll")}</strong>{" "}
+              {t("inLocation")}{" "}
+              <strong>{areaFilter || t("filterAllAreas")}</strong>
+              {searchText && ` ${t("matching")} “${searchText}”`}
             </p>
             <button
               type="button"
+              className="feed-reset-btn"
               onClick={clearQuestionFilters}
-              style={{ background: "transparent", border: "none", color: "var(--brand-green)", fontWeight: 600, cursor: "pointer", fontSize: "13px" }}
             >
-              {t("resetFilters")}
+              <CloseIcon size={14} />
+              <span>{t("resetFilters")}</span>
             </button>
           </div>
         )}
 
         {response && (
-          <div style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", color: "#065f46", padding: "12px 18px", borderRadius: "12px", marginBottom: "1rem" }}>
+          <div className="feed-feedback-banner" role="status">
             {response}
           </div>
         )}
 
         {myQuestionsOnly && !token ? (
-          <div style={{ background: "#ffffff", border: "1px solid #efeae1", borderRadius: "20px", padding: "3rem", textAlign: "center" }}>
-            <p style={{ color: "#6b7280", margin: "0 0 1rem 0", fontSize: "16px" }}>
-              {t("emptyLoginPrompt")}
-            </p>
-            <a href="/login" className="hero-ask-btn" style={{ textDecoration: "none", display: "inline-block" }}>
+          <div className="empty-state-panel">
+            <h3>Sign in to view your questions</h3>
+            <p>{t("emptyLoginPrompt")}</p>
+            <a href="/login" className="hero-ask-btn">
               {t("emptyLoginBtn")}
             </a>
           </div>
         ) : visibleQuestions.length === 0 ? (
-          <div style={{ background: "#ffffff", border: "1px solid #efeae1", borderRadius: "20px", padding: "3rem", textAlign: "center" }}>
-            <p style={{ color: "#6b7280", margin: "0 0 1rem 0", fontSize: "16px" }}>
+          <div className="empty-state-panel">
+            <h3>
               {myQuestionsOnly
                 ? t("emptyNoQuestionsYet")
                 : searchText
-                  ? `No questions found matching "${searchText}".`
-                  : t("emptyNoMatches")}
+                ? `No questions matching “${searchText}”`
+                : t("emptyNoMatches")}
+            </h3>
+            <p>
+              Ask the Kigali community directly and get honest answers from
+              neighbours in your area.
             </p>
             <button
               type="button"
@@ -532,25 +584,37 @@ function HomePage({ myQuestionsOnly = false }) {
 
       {/* ASK MODAL */}
       {showAskModal && (
-        <div className="modal-overlay" onClick={() => setShowAskModal(false)}>
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ask-modal-heading"
+          onClick={() => setShowAskModal(false)}
+        >
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div>
-                <h2>{t("askTitle")}</h2>
+                <h2 id="ask-modal-heading">{t("askTitle")}</h2>
                 <p>{t("askSubtitle")}</p>
               </div>
               <button
                 type="button"
                 className="modal-close-btn"
+                aria-label="Close modal"
                 onClick={() => setShowAskModal(false)}
               >
-                ✕
+                <CloseIcon size={18} />
               </button>
             </div>
 
-            <form onSubmit={(e) => { e.preventDefault(); askBaza(); }}>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                askBaza();
+              }}
+            >
               <div className="modal-form-group">
-                <label htmlFor="modal-question">{t("askTitle")}</label>
+                <label htmlFor="modal-question">Your question</label>
                 <textarea
                   id="modal-question"
                   rows="3"
@@ -561,58 +625,38 @@ function HomePage({ myQuestionsOnly = false }) {
                 />
               </div>
 
-              {/* Smart search: show similar answered questions */}
               {modalSearchResults.length > 0 && (
-                <div
-                  style={{
-                    background: "#f0fdf4",
-                    border: "1px solid #a7f3d0",
-                    borderRadius: 10,
-                    padding: "12px 14px",
-                    marginBottom: 16,
-                  }}
-                >
-                  <p
-                    style={{
-                      margin: "0 0 8px",
-                      fontSize: 13,
-                      fontWeight: 700,
-                      color: "#065f46",
-                    }}
-                  >
-                    💡 Similar questions already answered:
+                <div className="modal-similar-box">
+                  <p className="modal-similar-title">
+                    Similar questions already answered
                   </p>
                   {modalSearchResults.map((q) => (
-                    <div
-                      key={q.id}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 10,
-                        padding: "8px 0",
-                        borderTop: "1px solid #d1fae5",
-                      }}
-                    >
+                    <div key={q.id} className="modal-similar-item">
                       <div style={{ flex: 1 }}>
                         <p
                           style={{
                             margin: 0,
-                            fontSize: 14,
-                            color: "#1a1a1a",
+                            fontSize: "var(--text-sm)",
                             fontWeight: 600,
+                            color: "var(--text)",
                           }}
                         >
                           {q.question}
                         </p>
-                        <small style={{ color: "#666", fontSize: 12 }}>
+                        <small
+                          style={{
+                            color: "var(--text-muted)",
+                            fontSize: "var(--text-xs)",
+                          }}
+                        >
                           {q.answer_count}{" "}
-                          {q.answer_count === 1 ? "answer" : "answers"} ·{" "}
+                          {q.answer_count === 1 ? "answer" : "answers"} in{" "}
                           {q.area}
                         </small>
                       </div>
                       <button
                         type="button"
+                        className="card-expand-toggle-btn"
                         onClick={() => {
                           setShowAskModal(false);
                           setQuestion("");
@@ -626,28 +670,12 @@ function HomePage({ myQuestionsOnly = false }) {
                                 behavior: "smooth",
                                 block: "center",
                               });
-                              el.style.transition = "box-shadow 0.4s";
-                              el.style.boxShadow =
-                                "0 0 0 4px rgba(217, 119, 6, 0.4)";
-                              setTimeout(() => {
-                                el.style.boxShadow = "";
-                              }, 2000);
                             }
                           }, 100);
                         }}
-                        style={{
-                          background: "#1a6a3a",
-                          color: "#fff",
-                          border: "none",
-                          borderRadius: 20,
-                          padding: "6px 14px",
-                          fontSize: 12,
-                          fontWeight: 700,
-                          cursor: "pointer",
-                          whiteSpace: "nowrap",
-                        }}
                       >
-                        This answers me →
+                        Read this
+                        <ArrowRightIcon size={14} />
                       </button>
                     </div>
                   ))}
@@ -657,16 +685,16 @@ function HomePage({ myQuestionsOnly = false }) {
               {modalSearchLoading && (
                 <p
                   style={{
-                    fontSize: 12,
-                    color: "#888",
-                    marginBottom: 12,
+                    fontSize: "var(--text-xs)",
+                    color: "var(--text-muted)",
+                    marginBottom: "var(--s-3)",
                   }}
                 >
-                  Searching…
+                  Checking existing answers…
                 </p>
               )}
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
+              <div className="modal-select-grid">
                 <div className="modal-form-group">
                   <label htmlFor="modal-category">{t("askCategory")}</label>
                   <select
@@ -675,7 +703,9 @@ function HomePage({ myQuestionsOnly = false }) {
                     onChange={(e) => setQuestionCategory(e.target.value)}
                   >
                     {QUESTION_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>{c}</option>
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -688,7 +718,9 @@ function HomePage({ myQuestionsOnly = false }) {
                     onChange={(e) => setQuestionArea(e.target.value)}
                   >
                     {KIGALI_AREAS.map((a) => (
-                      <option key={a} value={a}>{a}</option>
+                      <option key={a} value={a}>
+                        {a}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -701,7 +733,9 @@ function HomePage({ myQuestionsOnly = false }) {
                     onChange={(e) => setQuestionLanguage(e.target.value)}
                   >
                     {LANGUAGES.map((l) => (
-                      <option key={l} value={l}>{l}</option>
+                      <option key={l} value={l}>
+                        {l}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -719,9 +753,7 @@ function HomePage({ myQuestionsOnly = false }) {
               </div>
 
               {!token && (
-                <p style={{ fontSize: "13px", color: "#b45309", background: "#fef3c7", padding: "8px 12px", borderRadius: "8px" }}>
-                  {t("askLoginNotice")}
-                </p>
+                <p className="modal-notice-banner">{t("askLoginNotice")}</p>
               )}
 
               <div className="modal-actions">
@@ -745,30 +777,55 @@ function HomePage({ myQuestionsOnly = false }) {
         </div>
       )}
 
-      {/* FOOTER */}
+      {/* EDITORIAL FOOTER */}
       <footer className="baza-footer">
-        <p style={{ margin: "0 0 10px" }}>
-          Bazaa · "ask" in Kinyarwanda · Vendors reach you only if you say yes.
-        </p>
-        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 12, flexWrap: "wrap", fontSize: 13 }}>
-          <span>Need help or have questions?</span>
-          <a href="mailto:contact@bazaa.tech">
-            contact@bazaa.tech
-          </a>
-          <span style={{ color: "#cbd5e1" }}>·</span>
-          <span>Partnerships:</span>
-          <a href="mailto:partners@bazaa.tech">
-            partners@bazaa.tech
-          </a>
+        <div className="footer-grid">
+          <div>
+            <p className="footer-brand-name">Bazaa</p>
+            <p className="footer-brand-desc">{t("footerText")}</p>
+          </div>
+
+          <div>
+            <p className="footer-col-title">Explore Kigali</p>
+            <ul className="footer-col-links">
+              <li>
+                <a href="/#questions-section">{t("navQuestions")}</a>
+              </li>
+              <li>
+                <a href="/prices">{t("navPrices")}</a>
+              </li>
+              <li>
+                <a href="/vendors">{t("navVendors")}</a>
+              </li>
+              <li>
+                <a href="/for-vendors">{t("navForVendors")}</a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p className="footer-col-title">Contact</p>
+            <ul className="footer-col-links">
+              <li>
+                <a href="mailto:contact@bazaa.tech">contact@bazaa.tech</a>
+              </li>
+              <li>
+                <a href="mailto:partners@bazaa.tech">partners@bazaa.tech</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} Bazaa Kigali</span>
+          <span>Vendors reach you only when you accept an offer.</span>
         </div>
       </footer>
 
-      {/* PWA Install Banner */}
       <InstallPrompt />
-    </div>
+    </main>
   );
 }
-
 
 // =========================================================
 // QUESTION CARD
@@ -792,11 +849,11 @@ function VendorRatingForm({ offerId, onSubmit, submitting }) {
           value={rating}
           onChange={(event) => setRating(event.target.value)}
         >
-          <option value="5">5 - Excellent</option>
-          <option value="4">4 - Good</option>
-          <option value="3">3 - Fair</option>
-          <option value="2">2 - Poor</option>
-          <option value="1">1 - Very poor</option>
+          <option value="5">5 — Excellent</option>
+          <option value="4">4 — Good</option>
+          <option value="3">3 — Fair</option>
+          <option value="2">2 — Poor</option>
+          <option value="1">1 — Very poor</option>
         </select>
       </label>
       <label>
@@ -809,7 +866,7 @@ function VendorRatingForm({ offerId, onSubmit, submitting }) {
         />
       </label>
       <button type="submit" disabled={submitting}>
-        {submitting ? "Submitting..." : "Submit rating"}
+        {submitting ? "Saving rating…" : "Save rating"}
       </button>
     </form>
   );
@@ -847,13 +904,14 @@ function QuestionCard({ question, onQuestionChanged }) {
   const [deleted, setDeleted] = useState(false);
 
   const token = localStorage.getItem("baza_token");
+  const storedUsername = localStorage.getItem("baza_username");
   const vendorOffer = submittedOffer || question.vendor_offer;
 
   if (deleted) return null;
 
   const openOfferModal = async () => {
     if (!token) {
-      setOfferMessage("Please login as a verified vendor first.");
+      setOfferMessage("Please sign in as a verified vendor first.");
       return;
     }
     setShowOfferForm(true);
@@ -873,7 +931,7 @@ function QuestionCard({ question, onQuestionChanged }) {
   const offerHelp = async (event) => {
     if (event) event.preventDefault();
     if (!token) {
-      setOfferMessage("Please login as a verified vendor first.");
+      setOfferMessage("Please sign in as a verified vendor first.");
       return;
     }
 
@@ -901,7 +959,7 @@ function QuestionCard({ question, onQuestionChanged }) {
         setSubmittedOffer(data);
         setCanOfferHelp(false);
         setShowOfferForm(false);
-        setOfferMessage("Offer sent successfully with product details.");
+        setOfferMessage("Offer sent with product details.");
       } else {
         setOfferMessage(data.error || "Could not send your offer.");
       }
@@ -914,7 +972,7 @@ function QuestionCard({ question, onQuestionChanged }) {
 
   const respondToOffer = async (offerId, action) => {
     if (!token) {
-      setAskerOfferMessage("Please login to respond to offers.");
+      setAskerOfferMessage("Please sign in to respond to offers.");
       return;
     }
 
@@ -967,7 +1025,7 @@ function QuestionCard({ question, onQuestionChanged }) {
 
   const submitVendorRating = async (offerId, rating, review) => {
     if (!token) {
-      setAskerOfferMessage("Please login to rate this vendor.");
+      setAskerOfferMessage("Please sign in to rate this vendor.");
       return;
     }
 
@@ -991,13 +1049,11 @@ function QuestionCard({ question, onQuestionChanged }) {
       if (response.ok) {
         setAskerOffers((currentOffers) =>
           currentOffers.map((offer) =>
-            offer.id === offerId
-              ? { ...offer, vendor_rating: data }
-              : offer
+            offer.id === offerId ? { ...offer, vendor_rating: data } : offer
           )
         );
       } else {
-        setAskerOfferMessage(data.error || "Could not submit your rating.");
+        setAskerOfferMessage(data.error || "Could not save your rating.");
       }
     } catch {
       setAskerOfferMessage("Could not connect to the Bazaa server.");
@@ -1017,10 +1073,10 @@ function QuestionCard({ question, onQuestionChanged }) {
 
       const data = await res.json();
       if (res.ok) {
-        setAnswers(data);
+        setAnswers(Array.isArray(data) ? data : []);
       }
-    } catch (error) {
-      console.log("Could not load answers.");
+    } catch {
+      // ignore
     }
   };
 
@@ -1033,7 +1089,7 @@ function QuestionCard({ question, onQuestionChanged }) {
 
   const submitAnswer = async () => {
     if (!token) {
-      setAnswerMessage("Please login before answering.");
+      setAnswerMessage("Please sign in before answering.");
       return;
     }
 
@@ -1058,32 +1114,29 @@ function QuestionCard({ question, onQuestionChanged }) {
       const data = await res.json();
 
       if (res.ok) {
-        setAnswerMessage("Answer added successfully.");
+        setAnswerMessage("Answer posted.");
         setAnswerText("");
         setCanOfferHelp(Boolean(data.can_offer_help));
         loadAnswers();
       } else {
         setAnswerMessage(data.error || "Could not add answer.");
       }
-    } catch (error) {
+    } catch {
       setAnswerMessage("Could not connect to the Bazaa server.");
     }
   };
 
   const upvoteAnswer = async (answerId) => {
     if (!token) {
-      setAnswerMessage("Please login before upvoting.");
+      setAnswerMessage("Please sign in before upvoting.");
       return;
     }
 
     try {
-      const res = await fetch(
-        `${API_BASE}/answers/${answerId}/upvote/`,
-        {
-          method: "POST",
-          headers: { Authorization: `Token ${token}` },
-        }
-      );
+      const res = await fetch(`${API_BASE}/answers/${answerId}/upvote/`, {
+        method: "POST",
+        headers: { Authorization: `Token ${token}` },
+      });
 
       const data = await res.json();
 
@@ -1098,25 +1151,22 @@ function QuestionCard({ question, onQuestionChanged }) {
       } else {
         setAnswerMessage(data.error || "Could not upvote answer.");
       }
-    } catch (error) {
+    } catch {
       setAnswerMessage("Could not connect to the Bazaa server.");
     }
   };
 
   const markBestAnswer = async (answerId) => {
     if (!token) {
-      setAnswerMessage("Please login before choosing a Best Answer.");
+      setAnswerMessage("Please sign in before choosing a best answer.");
       return;
     }
 
     try {
-      const res = await fetch(
-        `${API_BASE}/answers/${answerId}/best/`,
-        {
-          method: "POST",
-          headers: { Authorization: `Token ${token}` },
-        }
-      );
+      const res = await fetch(`${API_BASE}/answers/${answerId}/best/`, {
+        method: "POST",
+        headers: { Authorization: `Token ${token}` },
+      });
 
       const data = await res.json();
 
@@ -1128,29 +1178,26 @@ function QuestionCard({ question, onQuestionChanged }) {
             can_mark_best: false,
           }))
         );
-        setAnswerMessage("Best Answer selected successfully.");
+        setAnswerMessage("Best answer selected.");
       } else {
-        setAnswerMessage(data.error || "Could not mark Best Answer.");
+        setAnswerMessage(data.error || "Could not mark best answer.");
       }
-    } catch (error) {
+    } catch {
       setAnswerMessage("Could not connect to the Bazaa server.");
     }
   };
 
   const confirmPrice = async (answerId) => {
     if (!token) {
-      setAnswerMessage("Please login to confirm a price.");
+      setAnswerMessage("Please sign in to confirm a price.");
       return;
     }
 
     try {
-      const res = await fetch(
-        `${API_BASE}/answers/${answerId}/confirm/`,
-        {
-          method: "POST",
-          headers: { Authorization: `Token ${token}` },
-        }
-      );
+      const res = await fetch(`${API_BASE}/answers/${answerId}/confirm/`, {
+        method: "POST",
+        headers: { Authorization: `Token ${token}` },
+      });
 
       const data = await res.json();
 
@@ -1159,79 +1206,67 @@ function QuestionCard({ question, onQuestionChanged }) {
           currentAnswers.map((answer) =>
             answer.id === answerId
               ? {
-                ...answer,
-                is_outdated: false,
-                confirmations: data.confirmations,
-                price_date: data.price_date,
-                is_my_confirmation: true,
-              }
+                  ...answer,
+                  is_outdated: false,
+                  confirmations: data.confirmations,
+                  price_date: data.price_date,
+                  is_my_confirmation: true,
+                }
               : answer
           )
         );
-        setAnswerMessage("Thank you for confirming this price.");
+        setAnswerMessage("Price confirmed for today.");
       } else {
         setAnswerMessage(data.error || "Could not confirm this price.");
       }
-    } catch (error) {
+    } catch {
       setAnswerMessage("Could not connect to the Bazaa server.");
     }
   };
 
   return (
-    <div
-      id={`question-${question.id}`}
-      className="question-card baza-card"
-      onClick={() => {
-        if (!showAnswers) toggleAnswers();
-      }}
-    >
-      {/* Top Meta Bar */}
+    <article id={`question-${question.id}`} className="question-card baza-card">
       <div className="card-top-meta">
         <span className="card-category-pill">
           {localQuestion.category || t("cardGeneral")}
         </span>
-        <span className="card-location-time">
-          📍 {localQuestion.area || t("cardKigaliWide")} · {timeAgo(localQuestion.created_at)}
+        <span className="card-meta-item">
+          <PinIcon size={14} />
+          <span>{localQuestion.area || t("cardKigaliWide")}</span>
         </span>
-        {(localQuestion.status === "Resolved" || localQuestion.status === "resolved") && (
-          <span className="card-status-badge badge-resolved">{t("cardResolved")}</span>
+        <span className="card-meta-item">
+          {timeAgo(localQuestion.created_at)}
+        </span>
+        {(localQuestion.status === "Resolved" ||
+          localQuestion.status === "resolved") && (
+          <span className="card-status-badge badge-resolved">
+            <CheckIcon size={13} />
+            <span>{t("cardResolved")}</span>
+          </span>
         )}
         {!localQuestion.offers_allowed && (
-          <span className="card-status-badge badge-advice-only">{t("cardAdviceOnly")}</span>
+          <span className="card-status-badge badge-advice-only">
+            {t("cardAdviceOnly")}
+          </span>
         )}
       </div>
 
-      {/* Main Question Title */}
-      <h3 className="card-question-title">
-        {localQuestion.question}
-      </h3>
+      <h3 className="card-question-title">{localQuestion.question}</h3>
 
-      {/* Edit / Delete buttons — asker only */}
       {localQuestion.is_asker && (
-        <div style={{ marginTop: 8, display: "flex", gap: 10, alignItems: "center" }}>
+        <div className="card-asker-row">
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowEdit(true);
-            }}
-            style={{
-              background: "transparent",
-              border: "1px solid #ddd",
-              borderRadius: 20,
-              padding: "4px 12px",
-              fontSize: 12,
-              color: "#666",
-              cursor: "pointer",
-            }}
+            className="card-edit-btn"
+            onClick={() => setShowEdit(true)}
           >
-            {t("cardEditBtn")}
+            <EditIcon size={14} />
+            <span>{t("cardEditBtn")}</span>
           </button>
-          <span style={{ fontSize: 12, color: "#888" }}>{t("cardYouAskedThis")}</span>
+          <span className="card-asker-note">{t("cardYouAskedThis")}</span>
         </div>
       )}
 
-      {/* Answers summary row */}
       <div className="card-answers-summary-row">
         <span className="card-answers-count">
           {getAnswerSummary(localQuestion, t)}
@@ -1239,28 +1274,28 @@ function QuestionCard({ question, onQuestionChanged }) {
         <button
           type="button"
           className="card-expand-toggle-btn"
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleAnswers();
-          }}
+          aria-expanded={showAnswers}
+          onClick={toggleAnswers}
         >
-          {showAnswers ? t("cardHideAnswers") : t("cardViewAnswers")}
+          <span>
+            {showAnswers ? t("cardHideAnswers") : t("cardViewAnswers")}
+          </span>
+          <span
+            style={{
+              display: "inline-flex",
+              transform: showAnswers ? "rotate(180deg)" : "none",
+              transition: "transform var(--t-fast) var(--ease)",
+            }}
+          >
+            <ChevronDownIcon size={15} />
+          </span>
         </button>
       </div>
 
-      {/* Expanded Interactive Section */}
       {showAnswers && (
-        <div
-          className="card-expanded-content"
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            marginTop: "1.25rem",
-            paddingTop: "1.25rem",
-            borderTop: "1px solid var(--border-light)",
-          }}
-        >
+        <div className="card-expanded-content">
           {localQuestion.username && (
-            <small style={{ color: "#6b7280", display: "block", marginBottom: "8px" }}>
+            <small className="card-author-line">
               Asked by <strong>{localQuestion.username}</strong> on{" "}
               {new Date(localQuestion.created_at).toLocaleDateString()}
             </small>
@@ -1269,18 +1304,19 @@ function QuestionCard({ question, onQuestionChanged }) {
           {canOfferHelp && !localQuestion.is_asker && !vendorOffer && (
             <>
               <button
+                type="button"
                 className="offer-help-button"
                 onClick={openOfferModal}
               >
-                Offer Help & Deal Quote
+                Send deal quote
               </button>
 
               {showOfferForm && (
                 <div className="offer-form-modal">
-                  <h4>Send Deal Quote to Asker</h4>
+                  <h4>Send deal quote to asker</h4>
                   {vendorProducts.length > 0 && (
                     <label className="offer-form-field">
-                      Attach Product from Catalog (Optional)
+                      Attach product from catalog (optional)
                       <select
                         value={selectedProductId}
                         onChange={(e) => setSelectedProductId(e.target.value)}
@@ -1288,7 +1324,10 @@ function QuestionCard({ question, onQuestionChanged }) {
                         <option value="">No product selected</option>
                         {vendorProducts.map((p) => (
                           <option key={p.id} value={p.id}>
-                            {p.name} {p.price_rwf != null ? `(${Number(p.price_rwf).toLocaleString()} RWF)` : ""}
+                            {p.name}{" "}
+                            {p.price_rwf != null
+                              ? `(${Number(p.price_rwf).toLocaleString()} RWF)`
+                              : ""}
                           </option>
                         ))}
                       </select>
@@ -1296,9 +1335,9 @@ function QuestionCard({ question, onQuestionChanged }) {
                   )}
 
                   <label className="offer-form-field">
-                    Custom Deal Note / Price Quote
+                    Price quote and details
                     <textarea
-                      placeholder="Example: We have this item in stock for 350,000 RWF with free delivery to Remera!"
+                      placeholder="Example: In stock at 350,000 RWF with same-day delivery in Remera."
                       value={offerNote}
                       onChange={(e) => setOfferNote(e.target.value)}
                       rows="3"
@@ -1311,7 +1350,7 @@ function QuestionCard({ question, onQuestionChanged }) {
                       onClick={offerHelp}
                       disabled={offerLoading}
                     >
-                      {offerLoading ? "Sending deal..." : "Send Deal Offer"}
+                      {offerLoading ? "Sending…" : "Send quote"}
                     </button>
                     <button
                       type="button"
@@ -1328,11 +1367,16 @@ function QuestionCard({ question, onQuestionChanged }) {
 
           {vendorOffer && !localQuestion.is_asker && (
             <div className="vendor-offer-details" role="status">
-              <p><strong>Vendor:</strong> {vendorOffer.vendor_name}</p>
-              <p><strong>Status:</strong> {vendorOffer.status}</p>
+              <p>
+                <strong>Vendor:</strong> {vendorOffer.vendor_name}
+              </p>
+              <p>
+                <strong>Status:</strong> {vendorOffer.status}
+              </p>
               {vendorOffer.product && (
                 <div className="offer-product-badge">
-                  🏷️ <strong>Attached Item:</strong> {vendorOffer.product.name}
+                  <TagIcon size={14} />
+                  <strong>{vendorOffer.product.name}</strong>
                   {vendorOffer.product.price_rwf != null && (
                     <span className="offer-price-tag">
                       {Number(vendorOffer.product.price_rwf).toLocaleString()} RWF
@@ -1341,9 +1385,7 @@ function QuestionCard({ question, onQuestionChanged }) {
                 </div>
               )}
               {vendorOffer.note && (
-                <p className="offer-note-quote">
-                  💬 <em>"{vendorOffer.note}"</em>
-                </p>
+                <p className="offer-note-quote">“{vendorOffer.note}”</p>
               )}
               <p>
                 <strong>Created:</strong>{" "}
@@ -1364,7 +1406,8 @@ function QuestionCard({ question, onQuestionChanged }) {
                     })
                   }
                 >
-                  💬 Direct Chat with Asker
+                  <ChatIcon size={15} />
+                  <span>Direct chat with asker</span>
                 </button>
               )}
             </div>
@@ -1377,7 +1420,10 @@ function QuestionCard({ question, onQuestionChanged }) {
           )}
 
           {askerOffers.length > 0 && (
-            <section className="asker-offers" aria-label="Offers for your question">
+            <section
+              className="asker-offers"
+              aria-label="Offers for your question"
+            >
               <h3>Offers for your question</h3>
               {askerOffers.map((offer) => {
                 const phoneDigits = offer.vendor_phone?.replace(/\D/g, "");
@@ -1398,40 +1444,50 @@ function QuestionCard({ question, onQuestionChanged }) {
                       aria-controls={`vendor-offer-${offer.id}`}
                       onClick={() => toggleOfferDetails(offer.id)}
                     >
-                      {isOfferExpanded ? "Hide Offer" : "Get Offer"}
+                      {isOfferExpanded ? "Hide offer" : "View offer"}
                     </button>
 
                     {isOfferExpanded && (
-                      <div id={`vendor-offer-${offer.id}`} className="asker-offer-content">
+                      <div
+                        id={`vendor-offer-${offer.id}`}
+                        className="asker-offer-content"
+                      >
                         <div className="asker-offer-heading">
                           <strong>{offer.vendor_name}</strong>
-                          <span className="verified-offer-label">Verified Vendor</span>
+                          <span className="verified-offer-label">
+                            <ShieldCheckIcon size={14} />
+                            <span>Verified vendor</span>
+                          </span>
                         </div>
 
                         {offer.product && (
                           <div className="offer-product-badge">
-                            🏷️ <strong>{offer.product.name}</strong>
+                            <TagIcon size={14} />
+                            <strong>{offer.product.name}</strong>
                             {offer.product.price_rwf != null && (
                               <span className="offer-price-tag">
-                                {Number(offer.product.price_rwf).toLocaleString()} RWF
+                                {Number(offer.product.price_rwf).toLocaleString()}{" "}
+                                RWF
                               </span>
                             )}
                           </div>
                         )}
 
                         {offer.note && (
-                          <p className="offer-note-quote">
-                            💬 <em>"{offer.note}"</em>
-                          </p>
+                          <p className="offer-note-quote">“{offer.note}”</p>
                         )}
 
                         <p>
-                          {offer.vendor_description || "This vendor has not added a description yet."}
+                          {offer.vendor_description ||
+                            "No business description added yet."}
                         </p>
-                        <small>
-                          Sent {new Date(offer.created_at).toLocaleString()} · Expires {new Date(offer.expires_at).toLocaleString()}
+                        <small style={{ color: "var(--text-muted)" }}>
+                          Sent {new Date(offer.created_at).toLocaleString()},
+                          expires {new Date(offer.expires_at).toLocaleString()}
                         </small>
-                        <p className="asker-offer-status">Status: {offer.status}</p>
+                        <p className="asker-offer-status">
+                          Status: {offer.status}
+                        </p>
 
                         {offer.status === "Pending" && (
                           <div className="asker-offer-actions">
@@ -1440,7 +1496,7 @@ function QuestionCard({ question, onQuestionChanged }) {
                               onClick={() => respondToOffer(offer.id, "accept")}
                               disabled={respondingOfferId === offer.id}
                             >
-                              Accept
+                              Accept offer
                             </button>
                             <button
                               type="button"
@@ -1448,7 +1504,7 @@ function QuestionCard({ question, onQuestionChanged }) {
                               onClick={() => respondToOffer(offer.id, "ignore")}
                               disabled={respondingOfferId === offer.id}
                             >
-                              Ignore
+                              Decline
                             </button>
                           </div>
                         )}
@@ -1465,7 +1521,8 @@ function QuestionCard({ question, onQuestionChanged }) {
                                 })
                               }
                             >
-                              💬 Direct Chat with Vendor
+                              <ChatIcon size={15} />
+                              <span>Direct chat</span>
                             </button>
                             {whatsappNumber && (
                               <a
@@ -1482,7 +1539,9 @@ function QuestionCard({ question, onQuestionChanged }) {
 
                         {offer.status === "Accepted" && offer.vendor_rating && (
                           <div className="vendor-rating-result" role="status">
-                            <strong>Your rating: {offer.vendor_rating.rating}/5</strong>
+                            <strong>
+                              Your rating: {offer.vendor_rating.rating}/5
+                            </strong>
                             {offer.vendor_rating.review && (
                               <p>{offer.vendor_rating.review}</p>
                             )}
@@ -1520,71 +1579,58 @@ function QuestionCard({ question, onQuestionChanged }) {
 
           {/* ANSWERS SECTION */}
           <div className="answers-section">
-            <h3>Answers</h3>
+            <h3>{t("answersTitle")}</h3>
 
             {answers.length === 0 ? (
-              <p>No answers yet.</p>
+              <p style={{ color: "var(--text-muted)", fontSize: "var(--text-sm)" }}>
+                {t("noAnswersYet")}
+              </p>
             ) : (
               answers.map((item) => (
                 <div className="answer-card" key={item.id}>
                   {item.is_best && (
-                    <div className="best-answer">✓ Best Answer</div>
+                    <div className="best-answer">
+                      <CheckIcon size={13} />
+                      <span>{t("bestAnswerBadge")}</span>
+                    </div>
                   )}
 
                   <p>{item.answer}</p>
 
-                  {/* Price answer box with "Still correct?" button */}
                   {item.price_rwf != null && (
                     <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        background: item.is_outdated ? "#fef3c7" : "#f9fafb",
-                        border: `1px solid ${item.is_outdated ? "#fcd34d" : "#e5e7eb"}`,
-                        borderRadius: 8,
-                        padding: "10px 14px",
-                        marginTop: 8,
-                        marginBottom: 8,
-                        fontSize: 13,
-                        gap: 12,
-                      }}
+                      className={`answer-price-box ${
+                        item.is_outdated ? "outdated" : ""
+                      }`}
                     >
                       <div>
-                        <span style={{ color: "#333" }}>
-                          💰 <b>{item.price_rwf.toLocaleString()} RWF</b>
-                          {item.place_seen && (
-                            <> · 📍 {item.place_seen}</>
-                          )}
+                        <span className="answer-price-amount">
+                          {item.price_rwf.toLocaleString()} RWF
                         </span>
-                        <br />
-                        <small style={{ color: "#888" }}>
+                        {item.place_seen && (
+                          <span
+                            style={{
+                              marginLeft: "var(--s-2)",
+                              color: "var(--text-muted)",
+                            }}
+                          >
+                            at {item.place_seen}
+                          </span>
+                        )}
+                        <span className="answer-price-meta">
                           {item.is_outdated
-                            ? `⚠ May be outdated — last confirmed ${item.price_date}`
-                            : `✓ Confirmed ${item.price_date}`}
-                        </small>
+                            ? `May be outdated — last confirmed ${item.price_date}`
+                            : `Confirmed ${item.price_date}`}
+                        </span>
                       </div>
 
                       {item.is_outdated && !item.is_my_confirmation && (
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            confirmPrice(item.id);
-                          }}
-                          style={{
-                            background: "#d97706",
-                            color: "#fff",
-                            border: "none",
-                            borderRadius: 20,
-                            padding: "6px 14px",
-                            fontSize: 12,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                            whiteSpace: "nowrap",
-                          }}
+                          className="confirm-price-btn"
+                          onClick={() => confirmPrice(item.id)}
                         >
-                          Still correct?
+                          Still current
                         </button>
                       )}
                     </div>
@@ -1599,46 +1645,47 @@ function QuestionCard({ question, onQuestionChanged }) {
                             ? item.vendor_name || item.username
                             : item.username}
                         </strong>
+                        {item.is_vendor ? (
+                          <span className="vendor-answer-badge">
+                            {item.is_verified_vendor && <CheckIcon size={12} />}
+                            <span>{item.vendor_badge}</span>
+                          </span>
+                        ) : (
+                          item.helper_level && (
+                            <span className="helper-level">
+                              {item.helper_level}
+                            </span>
+                          )
+                        )}
                       </div>
 
-                      {item.is_vendor ? (
-                        <div
-                          className={
-                            item.is_verified_vendor
-                              ? "vendor-answer-badge verified"
-                              : "vendor-answer-badge"
-                          }
-                        >
-                          {item.is_verified_vendor && "✓ "}
-                          {item.vendor_badge}
-                        </div>
-                      ) : (
-                        <div className="helper-badge">
-                          ⭐ Helper — {item.helper_level}
-                        </div>
-                      )}
-
-                      {/* Helper points visible only to the author */}
-                      {item.username && item.username === (userProfile?.username || storedUsername) && (
-                        <div className="helper-points" title="Only you see your points">
-                          🏆 {item.points} your points
-                        </div>
-                      )}
+                      <span>
+                        {new Date(item.created_at).toLocaleDateString()}
+                        {item.username === storedUsername && item.points != null
+                          ? ` (${item.points} pts)`
+                          : ""}
+                      </span>
                     </div>
                   )}
 
-                  <br />
-
-                  <small>{new Date(item.created_at).toLocaleString()}</small>
-
                   <div className="answer-actions">
-                    <button onClick={() => upvoteAnswer(item.id)}>
-                      {t("upvoteBtn")} ({item.upvotes})
+                    <button
+                      type="button"
+                      onClick={() => upvoteAnswer(item.id)}
+                    >
+                      <ThumbUpIcon size={14} />
+                      <span>
+                        {t("upvoteBtn")} ({item.upvotes})
+                      </span>
                     </button>
 
                     {item.can_mark_best && !item.is_best && (
-                      <button onClick={() => markBestAnswer(item.id)}>
-                        {t("markBestBtn")}
+                      <button
+                        type="button"
+                        onClick={() => markBestAnswer(item.id)}
+                      >
+                        <StarIcon size={14} />
+                        <span>{t("markBestBtn")}</span>
                       </button>
                     )}
                   </div>
@@ -1647,25 +1694,38 @@ function QuestionCard({ question, onQuestionChanged }) {
             )}
 
             <div className="answer-form">
+              <label htmlFor={`answer-input-${question.id}`} className="sr-only">
+                Write your answer
+              </label>
               <textarea
+                id={`answer-input-${question.id}`}
                 placeholder={
-                  token ? t("addAnswerPlaceholderLoggedIn") : t("addAnswerPlaceholderLoggedOut")
+                  token
+                    ? t("addAnswerPlaceholderLoggedIn")
+                    : t("addAnswerPlaceholderLoggedOut")
                 }
                 value={answerText}
                 onChange={(e) => setAnswerText(e.target.value)}
               />
 
-              <button onClick={submitAnswer}>{t("addAnswerBtn")}</button>
+              <button
+                type="button"
+                className="answer-button"
+                onClick={submitAnswer}
+              >
+                {t("addAnswerBtn")}
+              </button>
             </div>
 
             {answerMessage && (
-              <p className="answer-message">{answerMessage}</p>
+              <p className="answer-message" role="status">
+                {answerMessage}
+              </p>
             )}
           </div>
         </div>
       )}
 
-      {/* EDIT MODAL */}
       {showEdit && (
         <EditQuestionModal
           question={localQuestion}
@@ -1680,9 +1740,8 @@ function QuestionCard({ question, onQuestionChanged }) {
           }}
         />
       )}
-    </div>
+    </article>
   );
 }
-
 
 export default App;

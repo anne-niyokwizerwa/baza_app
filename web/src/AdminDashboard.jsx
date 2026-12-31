@@ -422,7 +422,7 @@ export default function AdminDashboard() {
         minHeight: "100vh",
         background: "#000000",
         color: "#ffffff",
-        fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+        fontFamily: "var(--font-body)",
       }}
     >
       {/* ── LEFT SIDEBAR ── */}
@@ -473,7 +473,7 @@ export default function AdminDashboard() {
 
         {/* Sidebar Nav Items */}
         <div style={{ padding: "10px 12px", flex: 1, overflowY: "auto" }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#666", padding: "8px 12px 6px", textTransform: "uppercase" }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: "#94a3b8", padding: "8px 12px 6px" }}>
             Management menu
           </div>
 

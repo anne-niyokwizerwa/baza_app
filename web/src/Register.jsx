@@ -2,7 +2,6 @@ import { useState } from "react";
 import { API_BASE } from "./config";
 
 function Register() {
-  // 1. Read the plan from the URL
   const queryParams = new URLSearchParams(window.location.search);
   const selectedPlan = queryParams.get("plan") || "basic";
   const intent = queryParams.get("intent") || "";
@@ -34,7 +33,7 @@ function Register() {
           email,
           password,
           plan: selectedPlan,
-          intent: intent,
+          intent,
         }),
       });
 
@@ -42,22 +41,20 @@ function Register() {
 
       if (res.ok) {
         setSuccess(true);
-        setMessage("Account created successfully. Redirecting...");
+        setMessage("Account created. Redirecting…");
 
-        // Save the token (the backend needs to return it on register)
         if (data.token) {
           localStorage.setItem("baza_token", data.token);
           localStorage.setItem("baza_username", data.username);
         }
 
-        // Redirect based on intent
         setTimeout(() => {
           if (intent === "vendor") {
             window.location.href = `/vendor-profile?plan=${selectedPlan}`;
           } else {
             window.location.href = "/";
           }
-        }, 1000);
+        }, 900);
       } else {
         setMessage(data.error || data.detail || "Registration failed.");
       }
@@ -69,57 +66,83 @@ function Register() {
   };
 
   return (
-    <div className="auth-page">
+    <main className="auth-page">
       <div className="auth-card">
         <h1 className="auth-title">Create your Bazaa account</h1>
 
-        <p>
-          Join the Bazaa community.
+        <p className="auth-subtitle">
+          Join the Kigali neighbourhood community.
           {intent === "vendor" && (
             <>
-              {" "}Selected Plan: <strong>{selectedPlan.toUpperCase()}</strong> (First month free)
+              {" "}
+              Selected plan: <strong>{selectedPlan.toUpperCase()}</strong>{" "}
+              (first month free).
             </>
           )}
         </p>
 
         <form onSubmit={handleRegister}>
-          <input
-            type="text"
-            placeholder="Username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <button type="submit" disabled={loading}>
-            {loading ? "Creating..." : "Create Account"}
+          <div className="auth-field">
+            <label htmlFor="reg-username">Username</label>
+            <input
+              id="reg-username"
+              type="text"
+              autoComplete="username"
+              placeholder="Choose a username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="auth-field">
+            <label htmlFor="reg-email">Email</label>
+            <input
+              id="reg-email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="auth-field">
+            <label htmlFor="reg-password">Password</label>
+            <input
+              id="reg-password"
+              type="password"
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          <button type="submit" className="auth-submit-btn" disabled={loading}>
+            {loading ? "Creating account…" : "Create account"}
           </button>
         </form>
 
         {message && (
-          <p className={success ? "auth-message success" : "auth-message"}>
+          <p
+            className={success ? "auth-message success" : "auth-message"}
+            role="status"
+          >
             {message}
           </p>
         )}
 
         <p className="auth-link">
-          Already have an account? <a href="/login">Login</a>
+          Already have an account? <a href="/login">Sign in</a>
         </p>
         <p className="auth-link">
-          <a href="/">← Back to Bazaa</a>
+          <a href="/">Back to Bazaa</a>
         </p>
       </div>
-    </div>
+    </main>
   );
 }
 

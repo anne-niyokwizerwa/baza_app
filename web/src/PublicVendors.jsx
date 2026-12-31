@@ -1,5 +1,16 @@
 import { useEffect, useState } from "react";
 import { API_BASE } from "./config";
+import {
+  SearchIcon,
+  CloseIcon,
+  PinIcon,
+  TagIcon,
+  ShieldCheckIcon,
+  StarIcon,
+  PhoneIcon,
+  ChatIcon,
+  ArrowLeftIcon,
+} from "./Icons";
 
 function formatRwandaWhatsAppNumber(rawPhone) {
   if (!rawPhone) return "";
@@ -26,7 +37,9 @@ function WhatsAppButton({ phone, businessName, productName, style }) {
     ? `Hello ${businessName}, I found your ${productName} on Bazaa Rwanda. Is it still available?`
     : `Hello ${businessName}, I found your store on Bazaa Rwanda and would like to inquire about your products/services.`;
 
-  const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(messageText)}`;
+  const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(
+    messageText
+  )}`;
 
   return (
     <a
@@ -34,32 +47,9 @@ function WhatsAppButton({ phone, businessName, productName, style }) {
       target="_blank"
       rel="noopener noreferrer"
       className="baza-whatsapp-btn"
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        background: "#25D366",
-        color: "#ffffff",
-        padding: "10px 18px",
-        borderRadius: 12,
-        fontWeight: 700,
-        fontSize: "14px",
-        textDecoration: "none",
-        boxShadow: "0 4px 12px rgba(37, 211, 102, 0.28)",
-        transition: "all 0.15s ease",
-        ...style,
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.background = "#1ebd58";
-        e.currentTarget.style.transform = "translateY(-1px)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.background = "#25D366";
-        e.currentTarget.style.transform = "translateY(0)";
-      }}
+      style={style}
     >
-      <span style={{ fontSize: 16 }}>💬</span>
+      <ChatIcon size={16} />
       <span>Chat on WhatsApp</span>
     </a>
   );
@@ -84,9 +74,7 @@ function PublicVendors({ vendorId }) {
         const response = await fetch(endpoint);
         const data = await response.json();
 
-        if (!active) {
-          return;
-        }
+        if (!active) return;
 
         if (response.ok) {
           if (vendorId) {
@@ -118,7 +106,9 @@ function PublicVendors({ vendorId }) {
   if (loading) {
     return (
       <main className="public-vendors-page">
-        <p>Loading verified vendors...</p>
+        <div className="empty-state-panel">
+          <p>Loading verified Kigali vendors…</p>
+        </div>
       </main>
     );
   }
@@ -130,7 +120,8 @@ function PublicVendors({ vendorId }) {
           {message}
         </p>
         <a href="/vendors" className="public-vendors-back">
-          Browse verified vendors
+          <ArrowLeftIcon size={16} />
+          <span>Browse verified vendors</span>
         </a>
       </main>
     );
@@ -142,9 +133,18 @@ function PublicVendors({ vendorId }) {
     return (
       <main className="public-vendors-page">
         <article className="public-vendor-profile">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
-            <a href="/vendors" className="public-vendors-back" style={{ margin: 0 }}>
-              ← All Verified Vendors
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "var(--s-3)",
+            }}
+          >
+            <a href="/vendors" className="public-vendors-back">
+              <ArrowLeftIcon size={16} />
+              <span>All verified vendors</span>
             </a>
             {waNumber && (
               <WhatsAppButton
@@ -156,36 +156,43 @@ function PublicVendors({ vendorId }) {
 
           <div className="public-vendor-heading">
             <div>
-              <p className="public-vendor-category">{vendor.category}</p>
+              <p className="public-vendor-category-note">{vendor.category}</p>
               <h1>{vendor.business_name}</h1>
             </div>
             <span className="public-vendor-badge">
-              ✓ Verified Vendor
+              <ShieldCheckIcon size={14} />
+              <span>Verified vendor</span>
             </span>
           </div>
+
           <p className="public-vendor-description">
             {vendor.description || "No business description provided."}
           </p>
+
           <p className="public-vendor-rating">
-            {vendor.average_rating == null
-              ? "No ratings yet"
-              : `★ ${vendor.average_rating}/5 · ${vendor.rating_count} ratings`}
+            <StarIcon size={15} filled={vendor.average_rating != null} />
+            <span>
+              {vendor.average_rating == null
+                ? "No ratings yet"
+                : `${vendor.average_rating}/5 from ${vendor.rating_count} ratings`}
+            </span>
           </p>
 
           <dl className="public-vendor-details">
             <div>
               <dt>Location</dt>
-              <dd>📍 {vendor.location}</dd>
+              <dd>
+                <PinIcon size={15} />
+                <span>{vendor.location}</span>
+              </dd>
             </div>
             <div>
-              <dt>Phone / WhatsApp</dt>
+              <dt>Phone and WhatsApp</dt>
               <dd>
-                📞 {vendor.phone || "Not provided"}
-                {waNumber && (
-                  <span style={{ marginLeft: 8, color: "#16a34a", fontSize: "0.85rem", fontWeight: 700 }}>
-                    (WhatsApp Available)
-                  </span>
-                )}
+                <PhoneIcon size={15} />
+                <span className="tabular-nums">
+                  {vendor.phone || "Not provided"}
+                </span>
               </dd>
             </div>
             <div>
@@ -194,29 +201,19 @@ function PublicVendors({ vendorId }) {
             </div>
           </dl>
 
-          {/* Quick Action Bar */}
           {waNumber && (
-            <div
-              style={{
-                marginTop: 20,
-                marginBottom: 28,
-                padding: "16px 20px",
-                background: "#f0fdf4",
-                border: "1px solid #bbf7d0",
-                borderRadius: 14,
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 14,
-              }}
-            >
+            <div className="public-vendor-cta-bar">
               <div>
-                <strong style={{ color: "#166534", fontSize: "15px", display: "block" }}>
-                  Need something right away?
+                <strong style={{ display: "block", fontSize: "var(--text-base)" }}>
+                  Need stock or price confirmation?
                 </strong>
-                <span style={{ color: "#475569", fontSize: "13px" }}>
-                  Connect with {vendor.business_name} directly on WhatsApp for live stock and bargaining.
+                <span
+                  style={{
+                    color: "var(--text-muted)",
+                    fontSize: "var(--text-sm)",
+                  }}
+                >
+                  Message {vendor.business_name} directly on WhatsApp.
                 </span>
               </div>
               <WhatsAppButton
@@ -228,10 +225,10 @@ function PublicVendors({ vendorId }) {
 
           {vendor.products?.length > 0 && (
             <section className="public-vendor-catalog">
-              <h2>Available Products & Price Catalog</h2>
+              <h2>Products and price catalog</h2>
               <div className="public-catalog-grid">
                 {vendor.products.map((item) => (
-                  <div className="public-catalog-card" key={item.id} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                  <div className="public-catalog-card" key={item.id}>
                     <div>
                       <div className="public-catalog-card-header">
                         <h3>{item.name}</h3>
@@ -241,22 +238,26 @@ function PublicVendors({ vendorId }) {
                           </span>
                         )}
                       </div>
-                      {item.description && <p>{item.description}</p>}
+                      {item.description && (
+                        <p
+                          style={{
+                            margin: 0,
+                            fontSize: "var(--text-sm)",
+                            color: "var(--text-muted)",
+                          }}
+                        >
+                          {item.description}
+                        </p>
+                      )}
                     </div>
 
                     {waNumber && (
-                      <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid #f1f5f9" }}>
-                        <WhatsAppButton
-                          phone={vendor.phone}
-                          businessName={vendor.business_name}
-                          productName={item.name}
-                          style={{
-                            width: "100%",
-                            padding: "8px 12px",
-                            fontSize: "13px",
-                          }}
-                        />
-                      </div>
+                      <WhatsAppButton
+                        phone={vendor.phone}
+                        businessName={vendor.business_name}
+                        productName={item.name}
+                        style={{ width: "100%" }}
+                      />
                     )}
                   </div>
                 ))}
@@ -266,15 +267,16 @@ function PublicVendors({ vendorId }) {
 
           {vendor.reviews?.length > 0 && (
             <section className="public-vendor-reviews">
-              <h2>Customer Reviews</h2>
+              <h2>Customer reviews</h2>
               {vendor.reviews.map((review, index) => (
                 <blockquote
                   className="public-vendor-review"
                   key={`${review.created_at}-${index}`}
                 >
-                  <p>{review.review}</p>
+                  <p>“{review.review}”</p>
                   <footer>
-                    {review.rating}/5 · {new Date(review.created_at).toLocaleDateString()}
+                    Rated {review.rating}/5 on{" "}
+                    {new Date(review.created_at).toLocaleDateString()}
                   </footer>
                 </blockquote>
               ))}
@@ -285,7 +287,6 @@ function PublicVendors({ vendorId }) {
     );
   }
 
-  // Filter vendors list
   const filteredVendors = vendors.filter((v) => {
     const matchesSearch =
       !search ||
@@ -297,101 +298,66 @@ function PublicVendors({ vendorId }) {
     return matchesSearch && matchesCategory;
   });
 
-  const categories = Array.from(new Set(vendors.map((v) => v.category).filter(Boolean)));
+  const categories = Array.from(
+    new Set(vendors.map((v) => v.category).filter(Boolean))
+  );
 
   return (
     <main className="public-vendors-page">
       <header className="public-vendors-header">
-        <div>
-          <p className="public-vendor-category">Bazaa Directory</p>
-          <h1>Verified Kigali Vendors</h1>
-        </div>
-        <p>Browse authentic local shops, technicians, and merchants verified by Bazaa.</p>
+        <h1>Verified Kigali vendors</h1>
+        <p>
+          Browse local shops, technicians, and merchants checked and verified by
+          Bazaa across Kigali.
+        </p>
       </header>
 
-      {/* Search and Filters */}
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 900,
-          margin: "0 auto 28px auto",
-          display: "flex",
-          gap: 12,
-          flexWrap: "wrap",
-          alignItems: "center",
-        }}
-      >
-        <div
-          style={{
-            flex: "1 1 280px",
-            display: "flex",
-            alignItems: "center",
-            background: "#fff",
-            borderRadius: 12,
-            padding: "0 14px",
-            border: "1px solid #e2e8f0",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
-          }}
-        >
-          <span style={{ fontSize: 16, color: "#94a3b8", marginRight: 8 }}>🔍</span>
+      <div className="vendors-toolbar">
+        <div className="vendors-search-wrap">
+          <label htmlFor="vendor-search" className="sr-only">
+            Search verified vendors
+          </label>
+          <span className="home-search-icon">
+            <SearchIcon size={17} />
+          </span>
           <input
-            type="text"
-            placeholder="Search by vendor name, neighborhood (e.g. Kimironko), or service..."
+            id="vendor-search"
+            type="search"
+            placeholder="Search by vendor name, area (e.g. Kimironko), or service"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{
-              width: "100%",
-              padding: "13px 0",
-              border: "none",
-              outline: "none",
-              fontSize: "14px",
-              fontFamily: "inherit",
-              background: "transparent",
-              color: "#1e293b",
-            }}
           />
           {search && (
             <button
               type="button"
+              className="home-search-clear"
+              aria-label="Clear vendor search"
               onClick={() => setSearch("")}
-              style={{
-                background: "transparent",
-                border: "none",
-                color: "#94a3b8",
-                cursor: "pointer",
-                padding: "4px 8px",
-                fontSize: 14,
-              }}
             >
-              ✕
+              <CloseIcon size={15} />
             </button>
           )}
         </div>
 
         {categories.length > 0 && (
-          <select
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            style={{
-              padding: "13px 16px",
-              borderRadius: 12,
-              border: "1px solid #e2e8f0",
-              fontSize: "14px",
-              fontFamily: "inherit",
-              background: "#fff",
-              color: "#334155",
-              outline: "none",
-              cursor: "pointer",
-              boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
-            }}
-          >
-            <option value="">All Categories</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
+          <>
+            <label htmlFor="vendor-category-filter" className="sr-only">
+              Filter by category
+            </label>
+            <select
+              id="vendor-category-filter"
+              className="vendors-category-select"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+            >
+              <option value="">All categories</option>
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </>
         )}
       </div>
 
@@ -401,7 +367,7 @@ function PublicVendors({ vendorId }) {
         </p>
       ) : filteredVendors.length === 0 ? (
         <p className="public-vendors-empty">
-          No vendors found matching "{search}".
+          No vendors found matching “{search}”.
         </p>
       ) : (
         <div className="public-vendors-list">
@@ -409,51 +375,53 @@ function PublicVendors({ vendorId }) {
             const waNumber = formatRwandaWhatsAppNumber(item.phone);
 
             return (
-              <article className="public-vendor-item" key={item.id} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+              <article className="public-vendor-item" key={item.id}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    gap: "var(--s-3)",
+                  }}
+                >
                   <div>
-                    <h2 style={{ margin: "0 0 4px" }}>{item.business_name}</h2>
-                    <p style={{ margin: "0 0 6px", color: "#64748b", fontSize: "14px" }}>
-                      🏷️ {item.category} · 📍 {item.location}
-                    </p>
-                    <p className="public-vendor-rating" style={{ margin: 0 }}>
-                      {item.average_rating == null
-                        ? "No ratings yet"
-                        : `★ ${item.average_rating}/5 · ${item.rating_count} ratings`}
-                    </p>
+                    <h2>{item.business_name}</h2>
+                    <div className="public-vendor-meta">
+                      <span className="card-meta-item">
+                        <TagIcon size={14} />
+                        <span>{item.category}</span>
+                      </span>
+                      <span className="card-meta-item">
+                        <PinIcon size={14} />
+                        <span>{item.location}</span>
+                      </span>
+                    </div>
                   </div>
-                  <span className="public-vendor-badge" style={{ whiteSpace: "nowrap" }}>
-                    ✓ Verified Vendor
+                  <span className="public-vendor-badge">
+                    <ShieldCheckIcon size={13} />
+                    <span>Verified</span>
                   </span>
                 </div>
 
-                <div style={{ display: "flex", gap: 10, marginTop: "auto", flexWrap: "wrap", alignItems: "center" }}>
-                  <a
-                    href={`/vendors/${item.id}`}
-                    style={{
-                      flex: 1,
-                      textAlign: "center",
-                      padding: "9px 14px",
-                      borderRadius: 10,
-                      border: "1px solid #cbd5e1",
-                      color: "#1e293b",
-                      textDecoration: "none",
-                      fontWeight: 600,
-                      fontSize: "13px",
-                    }}
-                  >
-                    View Store & Products
+                <p className="public-vendor-rating">
+                  <StarIcon size={14} filled={item.average_rating != null} />
+                  <span>
+                    {item.average_rating == null
+                      ? "No ratings yet"
+                      : `${item.average_rating}/5 (${item.rating_count} ratings)`}
+                  </span>
+                </p>
+
+                <div className="public-vendor-actions">
+                  <a href={`/vendors/${item.id}`} className="vendor-store-link">
+                    View store & catalog
                   </a>
 
                   {waNumber && (
                     <WhatsAppButton
                       phone={item.phone}
                       businessName={item.business_name}
-                      style={{
-                        flex: 1,
-                        padding: "9px 14px",
-                        fontSize: "13px",
-                      }}
+                      style={{ flex: 1 }}
                     />
                   )}
                 </div>

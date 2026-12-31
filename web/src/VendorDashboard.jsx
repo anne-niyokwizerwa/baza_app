@@ -143,7 +143,7 @@ export default function VendorDashboard() {
 
   if (loading) {
     return (
-      <div style={{ padding: 40, fontFamily: "Plus Jakarta Sans, sans-serif" }}>
+      <div style={{ padding: 40, fontFamily: "var(--font-body)" }}>
         Loading dashboard…
       </div>
     );
@@ -152,8 +152,8 @@ export default function VendorDashboard() {
   return (
     <div
       style={{
-        fontFamily: "'Plus Jakarta Sans', sans-serif",
-        background: "#faf6f0",
+        fontFamily: "var(--font-body)",
+        background: "var(--bg)",
         minHeight: "100vh",
         padding: "40px 24px",
       }}
@@ -176,7 +176,7 @@ export default function VendorDashboard() {
         {error && (
           <div
             style={{
-              background: "#fef3c7",
+              background: "var(--info-soft)",
               border: "1px solid #fcd34d",
               color: "#92400e",
               padding: "16px 20px",
@@ -308,7 +308,7 @@ export default function VendorDashboard() {
               <button
                 onClick={() => openOfferModal(q)}
                 style={{
-                  background: "#d97706",
+                  background: "var(--accent)",
                   color: "#fff",
                   border: "none",
                   borderRadius: 50,
@@ -468,7 +468,7 @@ export default function VendorDashboard() {
                   type="submit"
                   disabled={sending}
                   style={{
-                    background: "#d97706",
+                    background: "var(--accent)",
                     color: "#fff",
                     border: "none",
                     borderRadius: 50,
@@ -687,7 +687,7 @@ function BillingBanner() {
     return (
       <div
         style={{
-          background: "#fef3c7",
+          background: "var(--info-soft)",
           border: "1px solid #fcd34d",
           color: "#92400e",
           padding: "14px 18px",
@@ -707,7 +707,7 @@ function BillingBanner() {
         <button
           onClick={() => setShowPay(true)}
           style={{
-            background: "#d97706",
+            background: "var(--accent)",
             color: "#fff",
             border: "none",
             borderRadius: 50,
@@ -889,7 +889,7 @@ function VendorStats({ vendorName }) {
       {m.estimated_revenue_rwf > 0 && (
         <div
           style={{
-            background: "linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)",
+            background: "var(--accent-soft)",
             border: "1px solid #6ee7b7",
             borderRadius: 12,
             padding: "16px 20px",
@@ -952,7 +952,7 @@ function VendorStats({ vendorName }) {
 
       <div
         style={{
-          background: e.is_eligible ? "#ecfdf5" : "#fef3c7",
+          background: e.is_eligible ? "var(--accent-soft)" : "var(--info-soft)",
           border: `1px solid ${e.is_eligible ? "#a7f3d0" : "#fcd34d"}`,
           color: e.is_eligible ? "#065f46" : "#92400e",
           padding: "12px 16px",
@@ -1027,7 +1027,7 @@ function VendorOffers() {
       case "Ignored":
         return { bg: "#f3f4f6", border: "#e5e7eb", color: "#4b5563", icon: "✕" };
       case "Expired":
-        return { bg: "#fef3c7", border: "#fcd34d", color: "#92400e", icon: "⏰" };
+        return { bg: "var(--info-soft)", border: "var(--line)", color: "var(--info-ink)", icon: "" };
       default:
         return { bg: "#eff6ff", border: "#93c5fd", color: "#1e40af", icon: "⏳" };
     }

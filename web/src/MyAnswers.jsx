@@ -26,7 +26,7 @@ export default function MyAnswers() {
 
     if (loading) {
         return (
-            <div style={{ padding: 40, fontFamily: "Plus Jakarta Sans, sans-serif" }}>
+            <div style={{ padding: 40, fontFamily: "var(--font-body)" }}>
                 Loading your answers…
             </div>
         );
@@ -34,7 +34,7 @@ export default function MyAnswers() {
 
     if (error) {
         return (
-            <div style={{ padding: 40, fontFamily: "Plus Jakarta Sans, sans-serif" }}>
+            <div style={{ padding: 40, fontFamily: "var(--font-body)" }}>
                 <p style={{ color: "#991b1b" }}>{error}</p>
                 <a href="/login" style={{ color: "#1a6a3a" }}>Log in →</a>
             </div>
@@ -46,8 +46,8 @@ export default function MyAnswers() {
     return (
         <div
             style={{
-                fontFamily: "'Plus Jakarta Sans', sans-serif",
-                background: "#faf6f0",
+                fontFamily: "var(--font-body)",
+                background: "var(--bg)",
                 minHeight: "100vh",
                 padding: "40px 24px",
             }}
@@ -91,7 +91,7 @@ export default function MyAnswers() {
                             href="/"
                             style={{
                                 display: "inline-block",
-                                background: "#d97706",
+                                background: "var(--accent)",
                                 color: "#fff",
                                 padding: "10px 24px",
                                 borderRadius: 50,
@@ -137,7 +137,7 @@ export default function MyAnswers() {
                                 {a.is_best && (
                                     <span
                                         style={{
-                                            background: "#fef3c7",
+                                            background: "var(--info-soft)",
                                             color: "#92400e",
                                             fontSize: 11,
                                             fontWeight: 700,

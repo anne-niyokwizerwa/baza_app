@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState } from "react";
 
 export const translations = {
   English: {
@@ -8,30 +8,35 @@ export const translations = {
     navVendors: "Shops & Vendors",
     navForVendors: "For vendors",
     navAsk: "Ask",
-    navLogin: "Login",
-    navLogout: "Logout",
-    navProfile: "👤 My Profile",
-    navMyQuestions: "❓ My Questions",
-    navMyAnswers: "💬 My Answers",
-    navVendorDashboard: "🏪 Vendor Dashboard",
-    navAdminDashboard: "📊 Admin Dashboard",
+    navLogin: "Sign in",
+    navLogout: "Sign out",
+    navProfile: "My profile",
+    navMyQuestions: "My questions",
+    navMyAnswers: "My answers",
+    navVendorDashboard: "Vendor dashboard",
+    navAdminDashboard: "Admin dashboard",
     navCommunityPts: "community pts",
     navSignedInAs: "Signed in as",
 
     // Hero Section
-    heroTitle: "Ask anything about life in Kigali.",
-    heroSubtitle: "Get honest advice from neighbors on living, moving, and thriving in the city — plus verified prices and offers from local shops when you need to buy.",
+    heroTitlePrefix: "Ask anything about",
+    heroTitleHighlight: "life in Kigali",
+    heroSubtitle:
+      "Honest answers from Kigali neighbours on housing, transport, services, and daily street prices — plus direct quotes from verified local shops when you want to buy.",
     heroAskBtn: "Ask a question",
+    heroSecondaryBtn: "Check Kigali prices",
 
     // Search & Filter
-    searchPlaceholder: "Search questions… e.g. 'gas refill', 'mattress', 'iPhone'",
+    searchPlaceholder: "Search questions, e.g. gas refill, mattress, Remera moto",
     searchBtn: "Search",
     filterAll: "All",
     filterAllAreas: "All areas",
-    showingFilter: "Showing:",
+    filterCategoryLabel: "Topic",
+    filterAreaLabel: "Area",
+    showingFilter: "Showing",
     inLocation: "in",
     matching: "matching",
-    resetFilters: "Reset filters ✕",
+    resetFilters: "Clear filters",
 
     // Categories
     catPrices: "Prices",
@@ -42,10 +47,10 @@ export const translations = {
     catHowTo: "How to…",
 
     // Feed Empty States
-    emptyLoginPrompt: "Log in to see questions you have asked.",
-    emptyLoginBtn: "Log In",
+    emptyLoginPrompt: "Sign in to view the questions you have asked.",
+    emptyLoginBtn: "Sign in",
     emptyNoQuestionsYet: "You have not asked any questions yet.",
-    emptyNoMatches: "No questions found matching your filter.",
+    emptyNoMatches: "No questions match your current filter.",
     emptyAskFirst: "Ask the first question",
 
     // Question Card
@@ -53,71 +58,80 @@ export const translations = {
     cardKigaliWide: "Kigali-wide",
     cardResolved: "Resolved",
     cardAdviceOnly: "Advice only",
-    cardYouAskedThis: "You asked this",
-    cardEditBtn: "✏️ Edit",
-    cardViewAnswers: "▼ View answers & reply",
-    cardHideAnswers: "▲ Hide answers",
+    cardYouAskedThis: "Asked by you",
+    cardEditBtn: "Edit",
+    cardViewAnswers: "View answers & reply",
+    cardHideAnswers: "Hide answers",
     cardAnswersSummaryNone: "0 answers",
-    cardAnswersSummaryBest: "✓ Answered with best answer",
+    cardAnswersSummaryBest: "Answered with best answer",
     cardAnswersSummaryMultiple: "answers",
 
     // Question Card Expanded
     answersTitle: "Answers",
-    noAnswersYet: "No answers yet.",
-    bestAnswerBadge: "✓ Best Answer",
-    upvoteBtn: "👍 Upvote",
-    markBestBtn: "⭐ Best Answer",
-    addAnswerPlaceholderLoggedIn: "Share your answer...",
-    addAnswerPlaceholderLoggedOut: "Login to answer...",
-    addAnswerBtn: "Add Answer",
+    noAnswersYet: "No answers yet. Be the first neighbour to reply.",
+    bestAnswerBadge: "Best answer",
+    upvoteBtn: "Helpful",
+    markBestBtn: "Mark best answer",
+    addAnswerPlaceholderLoggedIn: "Share what you know, including area or price paid in RWF…",
+    addAnswerPlaceholderLoggedOut: "Sign in to add your answer…",
+    addAnswerBtn: "Post answer",
 
     // Ask Modal
     askTitle: "Ask the Kigali community",
-    askSubtitle: "Neighbors share real city advice — and verified local shops can send exact prices if you are looking to buy.",
-    askPlaceholder: "e.g. How do I get from Remera to Musanze? or Where can I find a good bicycle in Kimironko?",
+    askSubtitle:
+      "Neighbours share real city advice, and verified local shops can send exact prices if you are looking to buy.",
+    askPlaceholder:
+      "e.g. How much is a 12kg gas refill in Kimironko right now?",
     askCategory: "Category",
-    askArea: "Kigali Area",
-    askLanguage: "Language of Question",
-    askVendorQuotes: "Looking to buy? Allow verified Kigali shops to send prices & offers (uncheck for Advice only)",
+    askArea: "Kigali area",
+    askLanguage: "Question language",
+    askVendorQuotes:
+      "Looking to buy? Allow verified Kigali shops to send prices and offers (uncheck for advice only).",
     askCancel: "Cancel",
     askPostBtn: "Post question",
     askPosting: "Posting…",
-    askLoginNotice: "Please log in first to ask a question.",
+    askLoginNotice: "Please sign in first before posting a question.",
 
     // Footer
-    footerText: "Bazaa · \"ask\" in Kinyarwanda · Community advice & local vendor offers when you need to buy.",
+    footerText:
+      "Bazaa means “ask” in Kinyarwanda. Community advice and verified local vendor offers across Kigali.",
   },
   Kinyarwanda: {
     // Navigation
     navQuestions: "Ibibazo",
     navPrices: "Ibiciro",
-    navVendors: "Amaduka n'Abacuruzi",
-    navForVendors: "Abacuruzi gusa",
+    navVendors: "Amaduka n’Abacuruzi",
+    navForVendors: "Abacuruzi",
     navAsk: "Baza",
     navLogin: "Injira",
     navLogout: "Sohoka",
-    navProfile: "👤 Umwirondoro wanjye",
-    navMyQuestions: "❓ Ibibazo byanjye",
-    navMyAnswers: "💬 Ibisubizo byanjye",
-    navVendorDashboard: "🏪 Iby'ubucuruzi bwanjye",
-    navAdminDashboard: "📊 Iby'ubuyobozi",
-    navCommunityPts: "amanota y'umuryango",
+    navProfile: "Umwirondoro wanjye",
+    navMyQuestions: "Ibibazo byanjye",
+    navMyAnswers: "Ibisubizo byanjye",
+    navVendorDashboard: "Iby’ubucuruzi bwanjye",
+    navAdminDashboard: "Iby’ubuyobozi",
+    navCommunityPts: "amanota y’umuryango",
     navSignedInAs: "Winjiye nka",
 
     // Hero Section
-    heroTitle: "Baza ikintu cyose ku buzima bw'i Kigali.",
-    heroSubtitle: "Inama z'abaturanyi ku buzima bwa buri munsi — n'ibiciro by'amaduka n'abacuruzi bizewe igihe ukeneye kugura.",
+    heroTitlePrefix: "Baza ikintu cyose ku",
+    heroTitleHighlight: "buzima bw’i Kigali",
+    heroSubtitle:
+      "Inama z’abaturanyi ku buzima bwa buri munsi n’ibiciro nyabyo ku masoko — hamwe n’ibiciro by’amaduka yizewe igihe ukeneye kugura.",
     heroAskBtn: "Baza ikibazo",
+    heroSecondaryBtn: "Reba ibiciro i Kigali",
 
     // Search & Filter
-    searchPlaceholder: "Shakisha ibibazo… urugero: 'gaze', 'matela', 'telefoni'",
+    searchPlaceholder: "Shakisha ibibazo, urugero: gaze, matela, telefoni",
     searchBtn: "Shakisha",
     filterAll: "Byose",
     filterAllAreas: "Uduce twose",
-    showingFilter: "Hagaragajwe:",
+    filterCategoryLabel: "Icyiciro",
+    filterAreaLabel: "Agace",
+    showingFilter: "Hagaragajwe",
     inLocation: "muri",
     matching: "bisa na",
-    resetFilters: "Kura ibyo wahisemo ✕",
+    resetFilters: "Kura ibyo wahisemo",
 
     // Categories
     catPrices: "Ibiciro",
@@ -131,7 +145,7 @@ export const translations = {
     emptyLoginPrompt: "Injira kugira ngo ubone ibibazo wabajije.",
     emptyLoginBtn: "Injira",
     emptyNoQuestionsYet: "Nta kibazo urabaza.",
-    emptyNoMatches: "Nta bibazo bihuye n'ibyo ushakishije.",
+    emptyNoMatches: "Nta bibazo bihuye n’ibyo ushakishije.",
     emptyAskFirst: "Baza ikibazo cya mbere",
 
     // Question Card
@@ -140,38 +154,42 @@ export const translations = {
     cardResolved: "Cyasubijwe",
     cardAdviceOnly: "Inama gusa",
     cardYouAskedThis: "Ni wowe wabajije iki",
-    cardEditBtn: "✏️ Hindura",
-    cardViewAnswers: "▼ Reba ibisubizo & usubize",
-    cardHideAnswers: "▲ Hisha ibisubizo",
+    cardEditBtn: "Hindura",
+    cardViewAnswers: "Reba ibisubizo & usubize",
+    cardHideAnswers: "Hisha ibisubizo",
     cardAnswersSummaryNone: "Nta gisubizo kiraboneka",
-    cardAnswersSummaryBest: "✓ Cyabonye igisubizo cyiza cyane",
+    cardAnswersSummaryBest: "Cyabonye igisubizo cyiza",
     cardAnswersSummaryMultiple: "ibisubizo",
 
     // Question Card Expanded
     answersTitle: "Ibisubizo",
     noAnswersYet: "Nta bisubizo biraboneka.",
-    bestAnswerBadge: "✓ Igisubizo Cyiza Cyane",
-    upvoteBtn: "👍 Shyigikira",
-    markBestBtn: "⭐ Hitamo nk'Igisubizo Cyiza",
-    addAnswerPlaceholderLoggedIn: "Tanga igisubizo cyawe hano...",
-    addAnswerPlaceholderLoggedOut: "Banza winjire kugira ngo usubize...",
-    addAnswerBtn: "Ohereza Igisubizo",
+    bestAnswerBadge: "Igisubizo cyiza",
+    upvoteBtn: "Shyigikira",
+    markBestBtn: "Hitamo igisubizo cyiza",
+    addAnswerPlaceholderLoggedIn: "Tanga igisubizo cyawe hano…",
+    addAnswerPlaceholderLoggedOut: "Banza winjire kugira ngo usubize…",
+    addAnswerBtn: "Ohereza igisubizo",
 
     // Ask Modal
-    askTitle: "Baza abaturage b'i Kigali",
-    askSubtitle: "Abaturanyi batanga inama z'ukuri — n'amaduka yizewe aguha ibiciro nyabyo igihe ushaka kugura.",
-    askPlaceholder: "urugero: Ni gute ngera i Musanze nteze bisi? cyangwa Ni hehe nagura igare ryiza i Kimironko?",
+    askTitle: "Baza abaturage b’i Kigali",
+    askSubtitle:
+      "Abaturanyi batanga inama z’ukuri, n’amaduka yizewe aguha ibiciro nyabyo igihe ushaka kugura.",
+    askPlaceholder:
+      "urugero: Ni gute ngera i Musanze nteze bisi? cyangwa Gaze ya 12kg igura angahe i Kimironko?",
     askCategory: "Icyiciro",
     askArea: "Akarere / Agace",
-    askLanguage: "Ururimi rw'ikibazo",
-    askVendorQuotes: "Ushaka kugura? Emeza ko amaduka n'abacuruzi bizewe b'i Kigali bakwoherereza ibiciro (kura akamenyetso niba ushaka inama gusa)",
+    askLanguage: "Ururimi rw’ikibazo",
+    askVendorQuotes:
+      "Ushaka kugura? Emeza ko amaduka yizewe y’i Kigali bakwoherereza ibiciro (kura akamenyetso niba ushaka inama gusa).",
     askCancel: "Reka",
     askPostBtn: "Ohereza ikibazo",
     askPosting: "Biracyoherezwa…",
     askLoginNotice: "Banza winjire kuri konti yawe mbere yo kubaza.",
 
     // Footer
-    footerText: "Bazaa · \"ask\" mu Kinyarwanda · Inama z'abaturanyi n'ibiciro by'abacuruzi igihe ushaka kugura.",
+    footerText:
+      "Bazaa bivuga “ask” mu Kinyarwanda. Inama z’abaturanyi n’ibiciro by’abacuruzi bizewe i Kigali.",
   },
 };
 

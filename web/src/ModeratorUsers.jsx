@@ -181,8 +181,8 @@ export default function ModeratorUsers() {
   return (
     <div
       style={{
-        fontFamily: "'Plus Jakarta Sans', sans-serif",
-        background: "#faf6f0",
+        fontFamily: "var(--font-body)",
+        background: "var(--bg)",
         minHeight: "100vh",
         padding: "40px 20px",
       }}
@@ -318,7 +318,6 @@ export default function ModeratorUsers() {
                 borderRadius: 10,
                 border: "1px solid #d6d3d1",
                 fontSize: 14,
-                outline: "none",
               }}
             />
             <button
@@ -459,7 +458,7 @@ export default function ModeratorUsers() {
                   const roleBadgeColor = {
                     Moderator: "#7c3aed",
                     Vendor: "#2563eb",
-                    Helper: "#d97706",
+                    Helper: "var(--accent)",
                     Asker: "#4b5563",
                   }[u.role] || "#4b5563";
 
@@ -480,7 +479,7 @@ export default function ModeratorUsers() {
                             <span
                               style={{
                                 marginLeft: 6,
-                                background: "#fef3c7",
+                                background: "var(--info-soft)",
                                 color: "#92400e",
                                 fontSize: 10,
                                 padding: "2px 6px",

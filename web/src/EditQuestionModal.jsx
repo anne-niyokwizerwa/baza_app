@@ -144,7 +144,7 @@ export default function EditQuestionModal({ question, onClose, onSaved }) {
                     padding: 28,
                     maxWidth: 520,
                     width: "100%",
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
+                    fontFamily: "var(--font-body)",
                 }}
             >
                 <h2 style={{ margin: "0 0 8px", fontSize: 20 }}>Edit your question</h2>
@@ -284,7 +284,7 @@ export default function EditQuestionModal({ question, onClose, onSaved }) {
                                 type="submit"
                                 disabled={saving}
                                 style={{
-                                    background: "#d97706",
+                                    background: "var(--accent)",
                                     color: "#fff",
                                     border: "none",
                                     borderRadius: 50,
